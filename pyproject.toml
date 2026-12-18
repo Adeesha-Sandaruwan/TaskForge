@@ -1,0 +1,23 @@
+﻿[project]
+name = "taskforge"
+version = "0.1.0"
+description = "A secure, AI-assisted business automation workspace."
+requires-python = ">=3.12"
+dependencies = [
+    "Django>=5.2,<6.0",
+    "dj-database-url>=2.3,<3.0",
+    "psycopg[binary]>=3.2,<4.0",
+    "whitenoise>=6.9,<7.0",
+    "gunicorn>=23.0,<24.0; platform_system != 'Windows'",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["config*", "apps*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
