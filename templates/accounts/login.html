@@ -1,0 +1,1 @@
+{% extends "core/base.html" %}{% block title %}Sign in · TaskForge{% endblock %}{% block content %}<section class="card"><h1>Sign in</h1><form method="post">{% csrf_token %}{{ form.as_p }}<button>Sign in</button></form><p>New to TaskForge? <a href="{% url 'signup' %}">Create an account</a></p></section>{% endblock %}

@@ -1,14 +1,17 @@
-﻿# TaskForge
+# TaskForge
 
-TaskForge is an AI-assisted business automation workspace. It helps teams document operations, identify useful automation opportunities, and build workflows with the right approvals and visibility.
+TaskForge helps teams map business operations, find valuable automation opportunities, and create reliable workflows with AI assistance.
 
-## Project status
+## Current foundation
 
-Initialized Django foundation (December 2026): project configuration, core app, landing page, JSON health endpoint, admin route, static file middleware, environment configuration, and local setup docs. Product features are not implemented yet.
+Django 5.2 project with a PostgreSQL-first database configuration, email-based accounts, workspace membership roles, a protected workspace dashboard, and starter health endpoint. AI recommendations, workflow execution, and external integrations are roadmap items, not active features yet.
 
-## Start locally
+## Requirements
 
-Requires Python 3.12 or newer.
+- Python 3.12+
+- PostgreSQL 16+ (local development may use SQLite when `DATABASE_URL` is unset)
+
+## Run locally (PowerShell)
 
 ```powershell
 py -3.12 -m venv .venv
@@ -19,30 +22,29 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000/`; health status is available at `/health/`, and Django admin at `/admin/`.
+Set `DATABASE_URL` to your PostgreSQL connection string when a local PostgreSQL server is available, for example `postgresql://taskforge:password@localhost:5432/taskforge`. Without it the project uses SQLite so onboarding can start before PostgreSQL is installed. Configure `DJANGO_SECRET_KEY` with a strong unique value outside local development. `DJANGO_DEBUG` defaults to true for local use.
 
-## Configuration
+Visit `/` for the landing page, `/accounts/signup/` to create an account, `/accounts/login/` to sign in, `/workspace/` for the protected workspace, `/health/` for service status, and `/admin/` for Django administration. The first registered account can create a workspace during signup.
 
-Copy `.env.example` to `.env` and set a unique `DJANGO_SECRET_KEY` before deployment. `DJANGO_DEBUG` defaults to true for local development. SQLite is used by default. PostgreSQL URL support is ready when `dj-database-url` is added to dependencies; production database configuration and deployment hardening remain future work.
+## Product plan
 
-## Product roadmap
+1. Workspace profile and onboarding.
+2. Team invitations, workspace roles, and access boundaries.
+3. Validated business data forms and CSV imports.
+4. Process inventory with owners, tools, inputs, outputs, and exceptions.
+5. Opportunity ranking by value, effort, readiness, and risk.
+6. AI suggestions grounded in supplied business data and reviewed by a human.
+7. Workflow designer with triggers, conditions, approvals, and recovery paths.
+8. Scoped third-party integrations and credential lifecycle.
+9. Approval inbox for consequential actions.
+10. Reliable execution queue with idempotency and retry policies.
+11. Run history, troubleshooting, and controlled replay.
+12. Configurable alerts and escalation.
+13. Transparent operational reporting and estimated value.
+14. Audit, retention, export, and deletion controls.
+15. Guided adoption and feedback.
 
-1. Workspace onboarding: company profile, industry, size, goals, timezone, and team.
-2. Identity and access: invitations, roles, workspace boundaries, and audit events.
-3. Business data intake: guided forms and validated CSV imports with preview and rollback.
-4. Process inventory: owners, triggers, tools, inputs, outputs, exceptions, and current effort.
-5. Opportunity assessment: prioritize candidate automations by value, effort, readiness, and risk.
-6. AI recommendations: grounded suggestions with assumptions, citations to supplied data, and human review.
-7. Workflow design: triggers, conditions, actions, approvals, retries, and safe failure paths.
-8. Integrations: scoped credentials, consent, connection health, and revocation.
-9. Approval inbox: explicit review for sensitive actions and clear decision history.
-10. Execution engine: idempotent jobs, queues, retry policies, and run state.
-11. Run observability: searchable history, errors, replay controls, and troubleshooting.
-12. Notifications: configurable alerts and escalation routes.
-13. Reporting: volume, cycle time, exceptions, and transparent estimated value.
-14. Governance: audit trail, retention controls, export/deletion, and policy settings.
-15. Adoption: guided setup, example workflows, help, and feedback loops.
-
-## Architecture direction
-
-Keep business data in workspace-scoped domain models. Separate AI planning from workflow execution: AI may propose and explain a draft, while deterministic workflow rules and explicit approvals control actions. Treat every integration as untrusted input/output, store credentials using a secrets manager in production, and record important changes and execution outcomes.
+AI should draft and explain proposed automation. Deterministic workflow rules and explicit approvals should govern actions. Keep all business records workspace-scoped and log important changes.
+# Initialize database schema before applying migrations on a fresh checkout
+python manage.py makemigrations accounts workspaces
+python manage.py migrate
