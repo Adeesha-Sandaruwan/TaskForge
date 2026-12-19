@@ -45,3 +45,6 @@ Visit `/` for the landing page, `/accounts/signup/` to create an account, `/acco
 15. Guided adoption and feedback.
 
 AI should draft and explain proposed automation. Deterministic workflow rules and explicit approvals should govern actions. Keep all business records workspace-scoped and log important changes.
+# Initialize database schema before applying migrations on a fresh checkout
+python manage.py makemigrations accounts workspaces
+python manage.py migrate
