@@ -7,7 +7,7 @@ from apps.workspaces.views import dashboard
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("accounts/signup/", include("apps.accounts.urls")),
+    path("accounts/", include("apps.accounts.urls")),
     path("accounts/login/", LoginView.as_view(authentication_form=EmailAuthenticationForm, template_name="accounts/login.html"), name="login"),
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
     path("workspace/", dashboard, name="workspace_dashboard"),
