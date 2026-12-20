@@ -1,8 +1,157 @@
+import csv
+import io
+import json
+from datetime import timedelta
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
-from .models import Membership
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.http import HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_http_methods
+from .models import ImportBatch, Invitation, Membership, Workspace
+
+
+def active_workspace(request):
+    qs = Membership.objects.filter(user=request.user).select_related("workspace")
+    selected = request.session.get("workspace_id")
+    membership = qs.filter(workspace_id=selected).first() if selected else None
+    return membership or qs.order_by("workspace__name").first()
+
+def require_manager(membership):
+    if not membership or not membership.can_manage:
+        raise PermissionDenied
 
 @login_required
 def dashboard(request):
     memberships = Membership.objects.filter(user=request.user).select_related("workspace").order_by("workspace__name")
-    return render(request, "workspaces/dashboard.html", {"memberships": memberships})
+    current = active_workspace(request)
+    return render(request, "workspaces/dashboard.html", {"memberships": memberships, "current": current, "team": current.workspace.memberships.select_related("user") if current else []})
+
+@login_required
+def switch_workspace(request, workspace_id):
+    if request.method != "POST":
+        return HttpResponseBadRequest("POST required")
+    membership = get_object_or_404(Membership, user=request.user, workspace_id=workspace_id)
+    request.session["workspace_id"] = membership.workspace_id
+    return redirect("workspace_dashboard")
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def profile(request):
+    membership = active_workspace(request)
+    require_manager(membership)
+    workspace = membership.workspace
+    if request.method == "POST":
+        name = request.POST.get("name", "").strip()
+        brand = request.POST.get("brand_color", "#4f7cff")
+        if not name or len(name) > 160:
+            messages.error(request, "Enter a workspace name under 160 characters.")
+        elif len(brand) != 7 or not brand.startswith("#"):
+            messages.error(request, "Choose a valid brand color.")
+        else:
+            workspace.name = name
+            workspace.industry = request.POST.get("industry", "").strip()[:120]
+            workspace.company_size = request.POST.get("company_size", "")
+            workspace.regions = [x.strip() for x in request.POST.get("regions", "").split(",") if x.strip()][:30]
+            workspace.working_hours = request.POST.get("working_hours", "").strip()[:120]
+            workspace.languages = [x.strip() for x in request.POST.getlist("languages") if x in {"en", "si"}]
+            workspace.business_goals = [x.strip() for x in request.POST.get("business_goals", "").splitlines() if x.strip()][:20]
+            workspace.timezone = request.POST.get("timezone", "UTC")[:64]
+            workspace.brand_color = brand
+            workspace.save()
+            messages.success(request, "Company profile saved.")
+            return redirect("workspace_profile")
+    return render(request, "workspaces/profile.html", {"workspace": workspace, "sizes": Workspace.Size.choices})
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def invite_member(request):
+    membership = active_workspace(request)
+    require_manager(membership)
+    invitation = None
+    if request.method == "POST":
+        email = request.POST.get("email", "").strip().lower()
+        role = request.POST.get("role", Membership.Role.MEMBER)
+        if role not in {Membership.Role.ADMIN, Membership.Role.MEMBER, Membership.Role.VIEWER}:
+            messages.error(request, "Choose a valid team role.")
+        elif Membership.objects.filter(workspace=membership.workspace, user__email__iexact=email).exists():
+            messages.error(request, "That person is already in this workspace.")
+        elif not email:
+            messages.error(request, "Enter an email address.")
+        else:
+            invitation, _ = Invitation.objects.get_or_create(workspace=membership.workspace, email=email, accepted_at__isnull=True, defaults={"role": role, "invited_by": request.user, "expires_at": timezone.now() + timedelta(days=7)})
+            messages.success(request, "Invitation link created. Share it with your teammate.")
+    return render(request, "workspaces/invite.html", {"roles": Membership.Role.choices, "invitation": invitation, "invitations": membership.workspace.invitations.filter(accepted_at__isnull=True).order_by("-created_at")})
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def accept_invitation(request, token):
+    invitation = get_object_or_404(Invitation.objects.select_related("workspace"), token=token)
+    if request.user.email.casefold() != invitation.email.casefold():
+        return render(request, "workspaces/invitation_error.html", status=403)
+    if not invitation.is_usable:
+        return render(request, "workspaces/invitation_error.html", {"expired": True}, status=410)
+    if request.method == "POST":
+        with transaction.atomic():
+            Membership.objects.get_or_create(workspace=invitation.workspace, user=request.user, defaults={"role": invitation.role})
+            invitation.accepted_at = timezone.now()
+            invitation.save(update_fields=["accepted_at"])
+        request.session["workspace_id"] = invitation.workspace_id
+        return redirect("workspace_dashboard")
+    return render(request, "workspaces/accept_invitation.html", {"invitation": invitation})
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def import_csv(request):
+    membership = active_workspace(request)
+    require_manager(membership)
+    batch = None
+    if request.method == "POST":
+        upload = request.FILES.get("file")
+        if not upload or upload.size > 2 * 1024 * 1024 or not upload.name.lower().endswith(".csv"):
+            messages.error(request, "Choose a CSV file no larger than 2 MB.")
+        else:
+            try:
+                text = upload.read().decode("utf-8-sig")
+                reader = csv.DictReader(io.StringIO(text))
+                headers = [str(h or "").strip()[:100] for h in (reader.fieldnames or [])]
+                rows = list(reader)
+                if not headers or len(headers) > 50 or len(rows) > 1000:
+                    raise ValueError("CSV must have 1–50 columns and at most 1,000 rows.")
+                errors = []
+                safe_rows = []
+                for index, row in enumerate(rows, start=2):
+                    clean = {str(k): str(v or "").strip()[:2000] for k, v in row.items() if k}
+                    if not any(clean.values()):
+                        errors.append({"row": index, "message": "Row is empty"})
+                    else:
+                        safe_rows.append(clean)
+                batch = ImportBatch.objects.create(workspace=membership.workspace, created_by=request.user, filename=upload.name[:255], headers=headers, preview_rows=safe_rows[:10], records=safe_rows, row_count=len(rows), valid_count=len(safe_rows), errors=errors[:100])
+            except (UnicodeDecodeError, csv.Error, ValueError) as exc:
+                messages.error(request, f"Could not read this CSV: {exc}")
+    return render(request, "workspaces/import.html", {"batch": batch, "batches": membership.workspace.imports.order_by("-created_at")[:10]})
+
+@login_required
+@require_http_methods(["POST"])
+def confirm_import(request, batch_id):
+    membership = active_workspace(request)
+    require_manager(membership)
+    batch = get_object_or_404(ImportBatch, pk=batch_id, workspace=membership.workspace)
+    if not batch.committed_at:
+        batch.committed_at = timezone.now()
+        batch.save(update_fields=["committed_at"])
+        messages.success(request, f"Import saved with {batch.valid_count} valid rows for review.")
+    return redirect("workspace_import")
+
+@login_required
+@require_http_methods(["POST"])
+def preferences(request):
+    language = request.POST.get("language")
+    theme = request.POST.get("theme")
+    if language in {"en", "si"}:
+        request.session["language"] = language
+    if theme in {"light", "dark", "system"}:
+        request.session["theme"] = theme
+    return redirect(request.POST.get("next") or "workspace_dashboard")
