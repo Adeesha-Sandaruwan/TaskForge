@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import HttpResponseBadRequest
+from django.http import FileResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
@@ -141,6 +141,11 @@ def accept_invitation(request, token):
         request.session["workspace_id"] = invitation.workspace_id
         return redirect("workspace_dashboard")
     return render(request, "workspaces/accept_invitation.html", {"invitation": invitation})
+
+@login_required
+def sample_csv(request):
+    from django.conf import settings
+    return FileResponse(open(settings.BASE_DIR / "samples" / "business_processes.csv", "rb"), as_attachment=True, filename="business_processes_sample.csv", content_type="text/csv")
 
 @login_required
 @require_http_methods(["GET", "POST"])

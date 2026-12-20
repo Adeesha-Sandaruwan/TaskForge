@@ -10,6 +10,7 @@ urlpatterns = [
     path("team/invite/", views.invite_member, name="workspace_invite"),
     path("team/accept/<str:token>/", views.accept_invitation, name="workspace_invitation_accept"),
     path("imports/", views.import_csv, name="workspace_import"),
+    path("imports/sample.csv", views.sample_csv, name="workspace_import_sample"),
     path("imports/<int:batch_id>/confirm/", views.confirm_import, name="workspace_import_confirm"),
     path("preferences/", views.preferences, name="preferences"),
 ]
