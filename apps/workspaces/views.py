@@ -99,6 +99,7 @@ def profile(request):
             workspace.business_goals = [x.strip() for x in request.POST.get("business_goals", "").splitlines() if x.strip()][:20]
             workspace.timezone = request.POST.get("timezone", "UTC")[:64]
             workspace.brand_color = brand
+            workspace.onboarding_complete = bool(workspace.industry and workspace.company_size and workspace.regions and workspace.business_goals)
             workspace.save()
             messages.success(request, "Company profile saved.")
             return redirect("workspace_profile")
