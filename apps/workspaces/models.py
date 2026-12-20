@@ -69,8 +69,10 @@ class ImportBatch(models.Model):
     filename = models.CharField(max_length=255)
     headers = models.JSONField(default=list)
     preview_rows = models.JSONField(default=list)
+    records = models.JSONField(default=list)
     row_count = models.PositiveIntegerField(default=0)
     valid_count = models.PositiveIntegerField(default=0)
     errors = models.JSONField(default=list)
     committed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
