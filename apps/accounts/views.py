@@ -17,6 +17,7 @@ def signup(request):
             user.save()
             workspace = Workspace.objects.create(name=form.cleaned_data["workspace_name"].strip(), industry=form.cleaned_data["industry"].strip())
             Membership.objects.create(workspace=workspace, user=user, role=Membership.Role.OWNER)
-        login(request, user)
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         return redirect("workspace_dashboard")
     return render(request, "accounts/signup.html", {"form": form})
+
