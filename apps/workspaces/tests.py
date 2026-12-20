@@ -8,7 +8,7 @@ class WorkspaceFlowsTests(TestCase):
     def setUp(self):
         self.owner = User.objects.create_user(email="owner@example.com", username="owner", password="safe-pass-239!", first_name="Owner")
         self.workspace = Workspace.objects.create(name="Acme", industry="Retail")
-        self.membership = Membership.objects.create(workspace=self.workspace, user=self.owner, role=Membership.Role.OWNER)
+        Membership.objects.create(workspace=self.workspace, user=self.owner, role=Membership.Role.OWNER)
         self.client.force_login(self.owner)
         session = self.client.session
         session["workspace_id"] = self.workspace.pk
@@ -47,3 +47,12 @@ class WorkspaceFlowsTests(TestCase):
         other = Workspace.objects.create(name="Other")
         response = self.client.post(reverse("workspace_switch", args=[other.pk]))
         self.assertEqual(response.status_code, 404)
+
+    def test_dashboard_renders_for_workspace_owner(self):
+        response = self.client.get(reverse("workspace_dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Good to see you")
+
+    def test_profile_and_import_screens_render(self):
+        self.assertEqual(self.client.get(reverse("workspace_profile")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("workspace_import")).status_code, 200)
