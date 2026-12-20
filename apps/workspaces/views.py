@@ -149,14 +149,23 @@ def import_csv(request):
     batch = None
     if request.method == "POST":
         upload = request.FILES.get("file")
-        if not upload or upload.size > 2 * 1024 * 1024 or not upload.name.lower().endswith(".csv"):
-            messages.error(request, "Choose a CSV file no larger than 2 MB.")
+        extension = upload.name.rsplit(".", 1)[-1].lower() if upload and "." in upload.name else ""
+        if not upload or upload.size > 2 * 1024 * 1024 or extension not in {"csv", "xlsx"}:
+            messages.error(request, "Choose a CSV or XLSX spreadsheet no larger than 2 MB.")
         else:
             try:
-                text = upload.read().decode("utf-8-sig")
-                reader = csv.DictReader(io.StringIO(text))
-                headers = [str(h or "").strip()[:100] for h in (reader.fieldnames or [])]
-                rows = list(reader)
+                if extension == "csv":
+                    reader = csv.DictReader(io.StringIO(upload.read().decode("utf-8-sig")))
+                    headers = [str(h or "").strip()[:100] for h in (reader.fieldnames or [])]
+                    rows = list(reader)
+                else:
+                    from openpyxl import load_workbook
+                    book = load_workbook(upload, read_only=True, data_only=True)
+                    sheet = book.active
+                    iterator = sheet.iter_rows(values_only=True)
+                    headers = [str(h or "").strip()[:100] for h in next(iterator, [])]
+                    rows = [dict(zip(headers, ["" if value is None else str(value) for value in values])) for values in iterator]
+                    book.close()
                 if not headers or len(headers) > 50 or len(rows) > 1000:
                     raise ValueError("CSV must have 1–50 columns and at most 1,000 rows.")
                 errors = []
