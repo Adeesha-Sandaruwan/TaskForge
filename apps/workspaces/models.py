@@ -1,8 +1,10 @@
-import uuid
+import secrets
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
-from django.utils.crypto import get_random_string
+
+def generate_invitation_token():
+    return secrets.token_urlsafe(32)
 
 class Workspace(models.Model):
     class Size(models.TextChoices):
@@ -53,7 +55,7 @@ class Invitation(models.Model):
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="invitations")
     email = models.EmailField()
     role = models.CharField(max_length=16, choices=Membership.Role.choices, default=Membership.Role.MEMBER)
-    token = models.CharField(max_length=64, unique=True, default=get_random_string)
+    token = models.CharField(max_length=64, unique=True, default=generate_invitation_token)
     invited_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="sent_invitations")
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
@@ -69,6 +71,7 @@ class ImportBatch(models.Model):
     filename = models.CharField(max_length=255)
     headers = models.JSONField(default=list)
     preview_rows = models.JSONField(default=list)
+    records = models.JSONField(default=list, blank=True)
     records = models.JSONField(default=list)
     row_count = models.PositiveIntegerField(default=0)
     valid_count = models.PositiveIntegerField(default=0)

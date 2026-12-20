@@ -122,7 +122,7 @@ def invite_member(request):
         else:
             invitation, _ = Invitation.objects.get_or_create(workspace=membership.workspace, email=email, accepted_at__isnull=True, defaults={"role": role, "invited_by": request.user, "expires_at": timezone.now() + timedelta(days=7)})
             messages.success(request, "Invitation link created. Share it with your teammate.")
-    return render(request, "workspaces/invite.html", {"roles": Membership.Role.choices, "invitation": invitation, "invitations": membership.workspace.invitations.filter(accepted_at__isnull=True).order_by("-created_at")})
+    return render(request, "workspaces/invite.html", {"roles": Membership.Role.choices, "invitation": invitation, "invitations": membership.workspace.invitations.filter(accepted_at__isnull=True).order_by("-created_at"), "current": membership, "team": membership.workspace.memberships.select_related("user")})
 
 @login_required
 @require_http_methods(["GET", "POST"])
