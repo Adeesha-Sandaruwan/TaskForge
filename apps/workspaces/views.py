@@ -173,13 +173,17 @@ def import_csv(request):
                     rows = [dict(zip(headers, ["" if value is None else str(value) for value in values])) for values in iterator]
                     book.close()
                 if not headers or len(headers) > 50 or len(rows) > 1000:
-                    raise ValueError("CSV must have 1–50 columns and at most 1,000 rows.")
+                    raise ValueError("File must have 1–50 columns and at most 1,000 rows.")
+                if any(not header for header in headers):
+                    raise ValueError("Every column needs a non-empty heading.")
+                if len({header.casefold() for header in headers}) != len(headers):
+                    raise ValueError("Column headings must be unique (ignoring letter case).")
                 errors = []
                 safe_rows = []
                 for index, row in enumerate(rows, start=2):
                     clean = {str(k): str(v or "").strip()[:2000] for k, v in row.items() if k}
                     if not any(clean.values()):
-                        errors.append({"row": index, "message": "Row is empty"})
+                        errors.append({"row": index, "message": "Row is empty and will be skipped"})
                     else:
                         safe_rows.append(clean)
                 batch = ImportBatch.objects.create(workspace=membership.workspace, created_by=request.user, filename=upload.name[:255], headers=headers, preview_rows=safe_rows[:10], records=safe_rows, row_count=len(rows), valid_count=len(safe_rows), errors=errors[:100])
