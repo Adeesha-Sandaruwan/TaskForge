@@ -10,7 +10,7 @@ from django.http import FileResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
-from .models import ImportBatch, Invitation, Membership, Workspace
+from .models import AuditEvent, ImportBatch, Invitation, Membership, Workspace
 
 
 def active_workspace(request):
@@ -64,6 +64,7 @@ def update_member(request, membership_id):
     if target.role == Membership.Role.OWNER:
         messages.error(request, "The workspace owner cannot be changed here.")
     elif action == "remove":
+        AuditEvent.objects.create(workspace=current.workspace, actor=request.user, action="team.member_removed", target=target.user.email)
         target.delete()
         messages.success(request, "Workspace access removed.")
     elif action == "role":
@@ -71,6 +72,7 @@ def update_member(request, membership_id):
         if role in {Membership.Role.ADMIN, Membership.Role.MEMBER, Membership.Role.VIEWER}:
             target.role = role
             target.save(update_fields=["role"])
+            AuditEvent.objects.create(workspace=current.workspace, actor=request.user, action="team.role_changed", target=target.user.email, details={"role": role})
             messages.success(request, "Team role updated.")
         else:
             messages.error(request, "Choose a valid role.")
@@ -101,6 +103,7 @@ def profile(request):
             workspace.brand_color = brand
             workspace.onboarding_complete = bool(workspace.industry and workspace.company_size and workspace.regions and workspace.business_goals)
             workspace.save()
+            AuditEvent.objects.create(workspace=workspace, actor=request.user, action="workspace.profile_updated")
             messages.success(request, "Company profile saved.")
             return redirect("workspace_profile")
     return render(request, "workspaces/profile.html", {"workspace": workspace, "sizes": Workspace.Size.choices})
@@ -121,7 +124,9 @@ def invite_member(request):
         elif not email:
             messages.error(request, "Enter an email address.")
         else:
-            invitation, _ = Invitation.objects.get_or_create(workspace=membership.workspace, email=email, accepted_at__isnull=True, defaults={"role": role, "invited_by": request.user, "expires_at": timezone.now() + timedelta(days=7)})
+            invitation, created = Invitation.objects.get_or_create(workspace=membership.workspace, email=email, accepted_at__isnull=True, defaults={"role": role, "invited_by": request.user, "expires_at": timezone.now() + timedelta(days=7)})
+            if created:
+                AuditEvent.objects.create(workspace=membership.workspace, actor=request.user, action="team.invitation_created", target=email, details={"role": role})
             messages.success(request, "Invitation link created. Share it with your teammate.")
     return render(request, "workspaces/invite.html", {"roles": Membership.Role.choices, "invitation": invitation, "invitations": membership.workspace.invitations.filter(accepted_at__isnull=True).order_by("-created_at"), "current": membership, "team": membership.workspace.memberships.select_related("user")})
 
@@ -138,6 +143,7 @@ def accept_invitation(request, token):
             Membership.objects.get_or_create(workspace=invitation.workspace, user=request.user, defaults={"role": invitation.role})
             invitation.accepted_at = timezone.now()
             invitation.save(update_fields=["accepted_at"])
+            AuditEvent.objects.create(workspace=invitation.workspace, actor=request.user, action="team.invitation_accepted", target=request.user.email)
         request.session["workspace_id"] = invitation.workspace_id
         return redirect("workspace_dashboard")
     return render(request, "workspaces/accept_invitation.html", {"invitation": invitation})
@@ -200,6 +206,7 @@ def confirm_import(request, batch_id):
     if not batch.committed_at:
         batch.committed_at = timezone.now()
         batch.save(update_fields=["committed_at"])
+        AuditEvent.objects.create(workspace=membership.workspace, actor=request.user, action="data.import_committed", target=batch.filename, details={"rows": batch.valid_count})
         messages.success(request, f"Import saved with {batch.valid_count} valid rows for review.")
     return redirect("workspace_import")
 
