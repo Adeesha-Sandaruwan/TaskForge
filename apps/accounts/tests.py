@@ -10,11 +10,14 @@ class AccountFlowTests(TestCase):
             "industry": "Logistics", "password1": "Long-enough-password-498!",
             "password2": "Long-enough-password-498!",
         })
-        self.assertRedirects(response, reverse("workspace_dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Check your inbox")
         user = User.objects.get(email="owner@example.com")
         membership = Membership.objects.get(user=user)
         self.assertEqual(membership.role, Membership.Role.OWNER)
         self.assertEqual(membership.workspace.name, "Acme")
+        from allauth.account.models import EmailAddress
+        self.assertFalse(EmailAddress.objects.get(user=user).verified)
 
     def test_dashboard_requires_authentication(self):
         response = self.client.get(reverse("workspace_dashboard"))

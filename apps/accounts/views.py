@@ -1,4 +1,4 @@
-from django.contrib.auth import login
+from allauth.account.models import EmailAddress
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
@@ -17,6 +17,7 @@ def signup(request):
             user.save()
             workspace = Workspace.objects.create(name=form.cleaned_data["workspace_name"].strip(), industry=form.cleaned_data["industry"].strip())
             Membership.objects.create(workspace=workspace, user=user, role=Membership.Role.OWNER)
-        login(request, user)
-        return redirect("workspace_dashboard")
+        EmailAddress.objects.add_email(request, user, user.email, confirm=True, signup=True)
+        return render(request, "accounts/verification_sent.html", {"email": user.email})
     return render(request, "accounts/signup.html", {"form": form})
+

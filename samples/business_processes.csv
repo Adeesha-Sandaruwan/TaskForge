@@ -1,0 +1,4 @@
+process_name,owner,frequency,minutes_per_run,systems,manual_steps,pain_points
+Invoice reconciliation,Finance team,weekly,45,Accounting software; spreadsheets,Compare vendor invoices and flag mismatches,Repeated copy and paste
+New employee onboarding,People operations,daily,30,Email; HR platform; shared drive,Create accounts and assign equipment,Requests arrive in several places
+Customer enquiry triage,Customer support,hourly,8,Shared inbox; CRM,Classify and route enquiries,Slow response during peak periods

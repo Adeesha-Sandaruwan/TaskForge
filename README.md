@@ -48,3 +48,12 @@ AI should draft and explain proposed automation. Deterministic workflow rules an
 # Initialize database schema before applying migrations on a fresh checkout
 python manage.py makemigrations accounts workspaces
 python manage.py migrate
+
+
+## Workspace foundation setup
+
+Workspace owners can edit company details, create separate workspaces, invite teammates, and assign admin/member/viewer roles. Invitation links expire after seven days and only the invited email can accept. CSV and XLSX uploads are limited to 2 MB and 1,000 rows and are previewed before confirmation. Confirmed imports are retained as workspace-scoped records; define a retention policy before production use. Workspace profile and team changes are recorded in a read-only audit log.
+
+English/Sinhala labels and light/dark themes are available in the signed-in navigation. Google sign-in uses django-allauth. To enable it, configure a Google OAuth web client and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`. Add `http://127.0.0.1:8000/accounts/google/login/callback/` to the OAuth client's authorized redirect URIs. Do not commit these values.
+
+For production, configure HTTPS, a unique Django secret, allowed hosts, SMTP, and account email verification. Google OAuth remains unavailable until its client credentials are configured.
