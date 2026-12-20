@@ -3,6 +3,8 @@ from . import views
 
 urlpatterns = [
     path("", views.dashboard, name="workspace_dashboard"),
+    path("create/", views.create_workspace, name="workspace_create"),
+    path("team/<int:membership_id>/update/", views.update_member, name="workspace_member_update"),
     path("switch/<int:workspace_id>/", views.switch_workspace, name="workspace_switch"),
     path("profile/", views.profile, name="workspace_profile"),
     path("team/invite/", views.invite_member, name="workspace_invite"),

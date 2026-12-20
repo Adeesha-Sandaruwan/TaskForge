@@ -37,6 +37,45 @@ def switch_workspace(request, workspace_id):
     request.session["workspace_id"] = membership.workspace_id
     return redirect("workspace_dashboard")
 
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def create_workspace(request):
+    if request.method == "POST":
+        name = request.POST.get("name", "").strip()
+        industry = request.POST.get("industry", "").strip()
+        if not name or len(name) > 160:
+            messages.error(request, "Enter a workspace name under 160 characters.")
+        else:
+            with transaction.atomic():
+                workspace = Workspace.objects.create(name=name, industry=industry[:120])
+                Membership.objects.create(workspace=workspace, user=request.user, role=Membership.Role.OWNER)
+            request.session["workspace_id"] = workspace.pk
+            return redirect("workspace_profile")
+    return render(request, "workspaces/create.html")
+
+@login_required
+@require_http_methods(["POST"])
+def update_member(request, membership_id):
+    current = active_workspace(request)
+    require_manager(current)
+    target = get_object_or_404(Membership, pk=membership_id, workspace=current.workspace)
+    action = request.POST.get("action")
+    if target.role == Membership.Role.OWNER:
+        messages.error(request, "The workspace owner cannot be changed here.")
+    elif action == "remove":
+        target.delete()
+        messages.success(request, "Workspace access removed.")
+    elif action == "role":
+        role = request.POST.get("role")
+        if role in {Membership.Role.ADMIN, Membership.Role.MEMBER, Membership.Role.VIEWER}:
+            target.role = role
+            target.save(update_fields=["role"])
+            messages.success(request, "Team role updated.")
+        else:
+            messages.error(request, "Choose a valid role.")
+    return redirect("workspace_invite")
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def profile(request):
