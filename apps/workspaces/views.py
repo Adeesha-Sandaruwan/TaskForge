@@ -1,5 +1,7 @@
 import csv
 import io
+import re
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import json
 from datetime import timedelta
 from django.contrib import messages
@@ -35,6 +37,7 @@ def switch_workspace(request, workspace_id):
         return HttpResponseBadRequest("POST required")
     membership = get_object_or_404(Membership, user=request.user, workspace_id=workspace_id)
     request.session["workspace_id"] = membership.workspace_id
+    request.session["brand_color"] = membership.workspace.brand_color
     return redirect("workspace_dashboard")
 
 
@@ -51,6 +54,7 @@ def create_workspace(request):
                 workspace = Workspace.objects.create(name=name, industry=industry[:120])
                 Membership.objects.create(workspace=workspace, user=request.user, role=Membership.Role.OWNER)
             request.session["workspace_id"] = workspace.pk
+            request.session["brand_color"] = workspace.brand_color
             return redirect("workspace_profile")
     return render(request, "workspaces/create.html")
 
@@ -89,9 +93,15 @@ def profile(request):
         brand = request.POST.get("brand_color", "#4f7cff")
         if not name or len(name) > 160:
             messages.error(request, "Enter a workspace name under 160 characters.")
-        elif len(brand) != 7 or not brand.startswith("#"):
-            messages.error(request, "Choose a valid brand color.")
+        elif not re.fullmatch(r"#[0-9A-Fa-f]{6}", brand):
+            messages.error(request, "Choose a valid six-digit brand color.")
         else:
+            timezone_name = request.POST.get("timezone", "UTC")[:64]
+            try:
+                ZoneInfo(timezone_name)
+            except ZoneInfoNotFoundError:
+                messages.error(request, "Choose a valid IANA timezone such as Asia/Colombo.")
+                return render(request, "workspaces/profile.html", {"workspace": workspace, "sizes": Workspace.Size.choices})
             workspace.name = name
             workspace.industry = request.POST.get("industry", "").strip()[:120]
             workspace.company_size = request.POST.get("company_size", "")
@@ -99,10 +109,11 @@ def profile(request):
             workspace.working_hours = request.POST.get("working_hours", "").strip()[:120]
             workspace.languages = [x.strip() for x in request.POST.getlist("languages") if x in {"en", "si"}]
             workspace.business_goals = [x.strip() for x in request.POST.get("business_goals", "").splitlines() if x.strip()][:20]
-            workspace.timezone = request.POST.get("timezone", "UTC")[:64]
+            workspace.timezone = timezone_name
             workspace.brand_color = brand
             workspace.onboarding_complete = bool(workspace.industry and workspace.company_size and workspace.regions and workspace.business_goals)
             workspace.save()
+            request.session["brand_color"] = brand
             AuditEvent.objects.create(workspace=workspace, actor=request.user, action="workspace.profile_updated")
             messages.success(request, "Company profile saved.")
             return redirect("workspace_profile")
