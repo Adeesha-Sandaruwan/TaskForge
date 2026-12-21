@@ -42,6 +42,23 @@ class BusinessProcessForm(forms.ModelForm):
                 raise forms.ValidationError(f"Step {index} name is too long.")
         return value
 
+
+    def clean(self):
+        data = super().clean()
+        cost = data.get("hourly_cost")
+        if cost is not None and cost < 0:
+            self.add_error("hourly_cost", "Hourly cost cannot be negative.")
+        for field in ("error_rate", "exception_rate"):
+            value = data.get(field)
+            if value is not None and not 0 <= value <= 100:
+                self.add_error(field, "Enter a percentage from 0 to 100.")
+        manual = data.get("manual_entry_percent")
+        if manual is not None and not 0 <= manual <= 100:
+            self.add_error("manual_entry_percent", "Enter a percentage from 0 to 100.")
+        if len(data.get("diagram_source", "")) > 12000:
+            self.add_error("diagram_source", "Diagram source must be 12,000 characters or less.")
+        return data
+
     def save(self, commit=True):
         obj = super().save(commit=False)
         for form_name, model_name in (("systems_text", "systems"), ("inputs_text", "inputs"), ("outputs_text", "outputs"), ("handoffs_text", "handoffs"), ("policies_text", "policy_references")):
