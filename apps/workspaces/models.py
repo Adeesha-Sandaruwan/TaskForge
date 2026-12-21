@@ -15,6 +15,7 @@ class Workspace(models.Model):
 
     name = models.CharField(max_length=160)
     industry = models.CharField(max_length=120, blank=True)
+    currency_code = models.CharField(max_length=3, default="LKR", choices=[("LKR", "LKR — Sri Lankan rupee"), ("USD", "USD — US dollar"), ("EUR", "EUR — euro"), ("GBP", "GBP — pound sterling"), ("AUD", "AUD — Australian dollar")])
     company_size = models.CharField(max_length=16, choices=Size.choices, blank=True)
     regions = models.JSONField(default=list, blank=True)
     working_hours = models.CharField(max_length=120, blank=True)

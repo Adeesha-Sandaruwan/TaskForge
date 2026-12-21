@@ -104,6 +104,8 @@ def profile(request):
                 return render(request, "workspaces/profile.html", {"workspace": workspace, "sizes": Workspace.Size.choices})
             workspace.name = name
             workspace.industry = request.POST.get("industry", "").strip()[:120]
+            if request.POST.get("currency_code") in {"LKR", "USD", "EUR", "GBP", "AUD"}:
+                workspace.currency_code = request.POST["currency_code"]
             workspace.company_size = request.POST.get("company_size", "")
             workspace.regions = [x.strip() for x in request.POST.get("regions", "").split(",") if x.strip()][:30]
             workspace.working_hours = request.POST.get("working_hours", "").strip()[:120]
