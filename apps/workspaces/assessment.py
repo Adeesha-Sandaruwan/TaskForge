@@ -1,4 +1,5 @@
 from decimal import Decimal, ROUND_HALF_UP
+import math
 
 VALUE_WEIGHT = 0.40
 READINESS_WEIGHT = 0.30
@@ -25,6 +26,10 @@ def assess(process):
     risk = {"low": 20, "medium": 55, "high": 90}.get(process.risk, 55)
     value = min(100, round(float(annual_value / Decimal("1000")) * 5))
     score = round(value * VALUE_WEIGHT + readiness * READINESS_WEIGHT + (100 - effort) * EFFORT_WEIGHT + (100 - risk) * RISK_WEIGHT)
+    implementation_hours = 12 + len(process.steps) * 4 + len(process.systems) * 8 + {"low": 0, "medium": 8, "high": 24}.get(process.risk, 8) + (16 if process.data_classification in {"confidential", "restricted"} else 0)
+    implementation_cost = (Decimal(implementation_hours) * process.hourly_cost).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    monthly_run_cost = (annual_value * Decimal("0.05") / Decimal(12)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    time_to_value = max(7, math.ceil(implementation_hours / 8 * 2))
     assumptions = {
         "formula": "weekly volume × manual minutes per item × 52 weeks × automatable share",
         "weekly_volume": process.weekly_volume,
@@ -32,8 +37,12 @@ def assess(process):
         "weeks_per_year": 52,
         "automatable_share": int(share * 100),
         "hourly_cost": str(process.hourly_cost),
+        "implementation_effort_hours": implementation_hours,
+        "implementation_cost_formula": "estimated implementation hours × entered hourly cost; edit this planning estimate",
+        "monthly_run_cost_formula": "5% of estimated annual value / 12; planning placeholder only",
+        "time_to_value_formula": "2 calendar days per 8 implementation hours, minimum 7 days",
         "annual_manual_hours": str(annual_hours.quantize(Decimal("0.1"))),
         "score_weights": {"value": 40, "readiness": 30, "effort": 20, "risk": 10},
         "caveat": "Planning estimate only; validate with a pilot and measured outcomes.",
     }
-    return {"share": int(share * 100), "hours": saved_hours, "value": annual_value, "readiness": readiness, "effort": effort, "risk": risk, "value_score": value, "score": score, "assumptions": assumptions, "prerequisites": missing}
+    return {"share": int(share * 100), "hours": saved_hours, "value": annual_value, "implementation_cost": implementation_cost, "monthly_run_cost": monthly_run_cost, "time_to_value_days": time_to_value, "readiness": readiness, "effort": effort, "risk": risk, "value_score": value, "score": score, "assumptions": assumptions, "prerequisites": missing}
