@@ -22,20 +22,25 @@ def refresh_assessment(process, user, workspace):
     estimate = assess(process)
     title = "Automate: " + process.title
     opportunity, _ = AutomationOpportunity.objects.get_or_create(process=process, title=title, defaults={"workspace":workspace,"created_by":user})
+    was_edited = opportunity.state == AutomationOpportunity.State.EDITED
+    prior_share = opportunity.automation_share_percent
     opportunity.summary = "Deterministic planning estimate from documented process volume, manual work, readiness, and risk. Review assumptions and validate with a pilot."
-    opportunity.human_led = process.risk == "high" or process.data_classification in {"confidential", "restricted"}
-    opportunity.automation_share_percent = estimate["share"]
-    opportunity.estimated_hours_saved_year = estimate["hours"]
-    opportunity.estimated_annual_value = estimate["value"]
-    opportunity.implementation_cost = estimate["implementation_cost"]
-    opportunity.monthly_run_cost = estimate["monthly_run_cost"]
-    opportunity.time_to_value_days = estimate["time_to_value_days"]
+    opportunity.human_led = opportunity.human_led or process.risk == "high" or process.data_classification in {"confidential", "restricted"}
+    share = prior_share if was_edited else estimate["share"]
+    opportunity.automation_share_percent = share
+    annual_manual_hours = Decimal(process.weekly_volume * process.manual_minutes * 52) / Decimal(60)
+    opportunity.estimated_hours_saved_year = (annual_manual_hours * Decimal(share) / Decimal(100)).quantize(Decimal("0.1"))
+    opportunity.estimated_annual_value = (opportunity.estimated_hours_saved_year * process.hourly_cost).quantize(Decimal("0.01"))
+    if not was_edited:
+        opportunity.implementation_cost = estimate["implementation_cost"]
+        opportunity.monthly_run_cost = estimate["monthly_run_cost"]
+        opportunity.time_to_value_days = estimate["time_to_value_days"]
     opportunity.readiness_score = estimate["readiness"]
     opportunity.effort_score = estimate["effort"]
     opportunity.risk_score = estimate["risk"]
     opportunity.value_score = estimate["value_score"]
     opportunity.score = estimate["score"]
-    opportunity.assumptions = estimate["assumptions"]
+    opportunity.assumptions = {**estimate["assumptions"], "automatable_share": share, "manual_override_preserved": was_edited}
     opportunity.prerequisites = estimate["prerequisites"]
     if opportunity.state == AutomationOpportunity.State.DISMISSED:
         opportunity.state = AutomationOpportunity.State.SUGGESTED
