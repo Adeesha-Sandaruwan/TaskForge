@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 from .models import AuditEvent, BusinessProcess, ProcessDocument, ProcessVersion
 from .process_forms import BusinessProcessForm, ProcessDocumentForm
+from .process_insights import discover_insights
 from .views import active_workspace
 
 def editable(membership):
@@ -66,7 +67,7 @@ def process_detail(request, process_id):
     member = active_workspace(request)
     if not member: raise PermissionDenied
     process = get_object_or_404(BusinessProcess.objects.select_related("owner", "updated_by", "created_by"), workspace=member.workspace, pk=process_id)
-    return render(request, "workspaces/process_detail.html", {"process": process, "current": member, "versions": process.versions.select_related("editor")[:12], "documents": process.documents.select_related("uploaded_by"), "opportunities": process.opportunities.all()})
+    return render(request, "workspaces/process_detail.html", {"process": process, "current": member, "versions": process.versions.select_related("editor")[:12], "documents": process.documents.select_related("uploaded_by"), "opportunities": process.opportunities.all(), "insights": discover_insights(process, BusinessProcess.objects.filter(workspace=member.workspace).only("id", "title", "team", "systems", "inputs"))})
 
 @login_required
 @require_http_methods(["POST"])
