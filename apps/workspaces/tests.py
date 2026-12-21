@@ -56,3 +56,49 @@ class WorkspaceFlowsTests(TestCase):
     def test_profile_and_import_screens_render(self):
         self.assertEqual(self.client.get(reverse("workspace_profile")).status_code, 200)
         self.assertEqual(self.client.get(reverse("workspace_import")).status_code, 200)
+
+    def test_process_create_versions_and_opportunity_estimate(self):
+        data = {
+            "title": "Reconcile invoices", "purpose": "Match supplier bills", "team": "Finance",
+            "owner": str(self.owner.pk), "lifecycle": "active", "risk": "low",
+            "data_classification": "internal", "automation_state": "unknown",
+            "weekly_volume": "200", "cycle_minutes": "20", "manual_minutes": "12",
+            "hourly_cost": "50", "error_rate": "2", "exception_rate": "3",
+            "approval_wait_minutes": "60", "manual_entry_percent": "70",
+            "systems_text": "ERP, Email", "inputs_text": "Invoice", "outputs_text": "Matched bill",
+            "handoffs_text": "Finance lead", "policies_text": "FIN-01",
+            "steps_json": '[{"name":"Read invoice","owner":"Finance","tool":"ERP"}]',
+            "diagram_source": "A --> B", "change_note": "Initial map",
+        }
+        response = self.client.post(reverse("process_create"), data)
+        self.assertEqual(response.status_code, 302)
+        from .models import AutomationOpportunity, BusinessProcess, ProcessVersion
+        process = BusinessProcess.objects.get(title="Reconcile invoices")
+        self.assertEqual(process.current_version, 1)
+        self.assertEqual(process.systems, ["ERP", "Email"])
+        self.assertEqual(ProcessVersion.objects.filter(process=process).count(), 1)
+        response = self.client.post(reverse("assess_process", args=[process.pk]))
+        opportunity = AutomationOpportunity.objects.get(process=process)
+        self.assertEqual(response.status_code, 302)
+        self.assertGreater(opportunity.score, 0)
+        self.assertGreater(opportunity.estimated_hours_saved_year, 0)
+        self.assertIn("score_weights", opportunity.assumptions)
+
+    def test_process_and_opportunity_are_workspace_scoped(self):
+        from .models import BusinessProcess
+        process = BusinessProcess.objects.create(workspace=self.workspace, title="Secure flow", created_by=self.owner, updated_by=self.owner)
+        other_workspace = Workspace.objects.create(name="Separate")
+        other_user = User.objects.create_user(email="other@example.com", username="other", password="safe-pass-239!")
+        Membership.objects.create(workspace=other_workspace, user=other_user, role=Membership.Role.OWNER)
+        self.client.force_login(other_user)
+        response = self.client.get(reverse("process_detail", args=[process.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_process_map_and_opportunity_pages_render(self):
+        from .models import BusinessProcess
+        process = BusinessProcess.objects.create(workspace=self.workspace, title="Invoice flow", created_by=self.owner, updated_by=self.owner, steps=[{"name":"Review","owner":"Finance"}])
+        self.assertEqual(self.client.get(reverse("process_list")).status_code, 200)
+        detail = self.client.get(reverse("process_detail", args=[process.pk]))
+        self.assertEqual(detail.status_code, 200)
+        self.assertContains(detail, "CURRENT-STATE MAP")
+        self.assertEqual(self.client.get(reverse("opportunity_list")).status_code, 200)
