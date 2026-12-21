@@ -1,6 +1,7 @@
 from django.urls import path
 from . import views
 from . import process_views, opportunity_views
+from . import exports
 
 urlpatterns = [
     path("", views.dashboard, name="workspace_dashboard"),
@@ -36,4 +37,6 @@ urlpatterns = [
     path("opportunities/compare/", opportunity_views.opportunity_compare, name="opportunity_compare"),
     path("opportunities/<int:opportunity_id>/", opportunity_views.opportunity_detail, name="opportunity_detail"),
     path("opportunities/<int:opportunity_id>/action/", opportunity_views.opportunity_action, name="opportunity_action"),
+    path("processes/export.csv", exports.process_export, name="process_export"),
+    path("opportunities/export.csv", exports.opportunity_export, name="opportunity_export"),
 ]
