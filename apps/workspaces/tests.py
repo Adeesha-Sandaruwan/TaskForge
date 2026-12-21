@@ -102,3 +102,25 @@ class WorkspaceFlowsTests(TestCase):
         self.assertEqual(detail.status_code, 200)
         self.assertContains(detail, "CURRENT-STATE MAP")
         self.assertEqual(self.client.get(reverse("opportunity_list")).status_code, 200)
+
+    def test_opportunity_actions_edit_recalculate_and_measure(self):
+        from .models import AutomationOpportunity, BusinessProcess
+        process = BusinessProcess.objects.create(workspace=self.workspace, title="Weekly review", created_by=self.owner, updated_by=self.owner, weekly_volume=100, manual_minutes=10, hourly_cost=40)
+        opportunity = AutomationOpportunity.objects.create(workspace=self.workspace, process=process, title="Automate weekly review", created_by=self.owner, estimated_hours_saved_year=100, estimated_annual_value=4000)
+        response = self.client.post(reverse("opportunity_action", args=[opportunity.pk]), {"action":"edit", "implementation_cost":"1200", "monthly_run_cost":"30", "time_to_value_days":"45", "automation_share_percent":"40"})
+        self.assertEqual(response.status_code, 302)
+        opportunity.refresh_from_db()
+        self.assertEqual(opportunity.state, AutomationOpportunity.State.EDITED)
+        self.assertEqual(opportunity.implementation_cost, 1200)
+        self.assertNotEqual(opportunity.estimated_hours_saved_year, 100)
+        response = self.client.post(reverse("opportunity_action", args=[opportunity.pk]), {"action":"measure", "actual_hours_saved_year":"120", "actual_annual_value":"4800"})
+        opportunity.refresh_from_db()
+        self.assertEqual(opportunity.state, AutomationOpportunity.State.LIVE)
+        self.assertEqual(opportunity.actual_annual_value, 4800)
+
+    def test_owner_can_assess_all_catalog_processes(self):
+        from .models import AutomationOpportunity, BusinessProcess
+        BusinessProcess.objects.create(workspace=self.workspace, title="Quarter close", created_by=self.owner, updated_by=self.owner, weekly_volume=10, manual_minutes=30)
+        response = self.client.post(reverse("opportunity_assess_all"))
+        self.assertRedirects(response, reverse("opportunity_list"))
+        self.assertEqual(AutomationOpportunity.objects.filter(workspace=self.workspace).count(), 1)
