@@ -113,6 +113,11 @@ class WorkspaceFlowsTests(TestCase):
         self.assertEqual(opportunity.state, AutomationOpportunity.State.EDITED)
         self.assertEqual(opportunity.implementation_cost, 1200)
         self.assertNotEqual(opportunity.estimated_hours_saved_year, 100)
+        saved_share = opportunity.automation_share_percent
+        self.client.post(reverse("assess_process", args=[process.pk]))
+        opportunity.refresh_from_db()
+        self.assertEqual(opportunity.automation_share_percent, saved_share)
+        self.assertEqual(opportunity.implementation_cost, 1200)
         response = self.client.post(reverse("opportunity_action", args=[opportunity.pk]), {"action":"measure", "actual_hours_saved_year":"120", "actual_annual_value":"4800"})
         opportunity.refresh_from_db()
         self.assertEqual(opportunity.state, AutomationOpportunity.State.LIVE)
