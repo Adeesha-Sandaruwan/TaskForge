@@ -36,7 +36,14 @@ def process_list(request):
     for field in ("team", "risk", "lifecycle", "automation_state"):
         value = request.GET.get(field, "").strip()
         if value: qs = qs.filter(**{field: value})
-    if request.GET.get("value") == "high": qs = qs.filter(weekly_volume__gte=100)
+    value_band = request.GET.get("value", "")
+    if value_band:
+        from django.db.models import DecimalField, ExpressionWrapper, F
+        gross = ExpressionWrapper(F("weekly_volume") * F("manual_minutes") * F("hourly_cost") * 52 / 60, output_field=DecimalField(max_digits=18, decimal_places=2))
+        qs = qs.annotate(annual_manual_value=gross)
+        if value_band == "high": qs = qs.filter(annual_manual_value__gte=10000)
+        elif value_band == "medium": qs = qs.filter(annual_manual_value__gte=1000, annual_manual_value__lt=10000)
+        elif value_band == "low": qs = qs.filter(annual_manual_value__lt=1000)
     teams = BusinessProcess.objects.filter(workspace=member.workspace).exclude(team="").values_list("team", flat=True).distinct()
     return render(request, "workspaces/process_list.html", {"processes": qs.order_by("title"), "teams": teams, "risks": BusinessProcess.Risk.choices, "lifecycles": BusinessProcess.Lifecycle.choices, "automation_states": BusinessProcess.AutomationState.choices, "filters": request.GET, "current": member})
 
