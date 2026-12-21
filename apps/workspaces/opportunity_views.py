@@ -18,15 +18,10 @@ def opportunity_list(request):
     if request.GET.get("risk"): qs = qs.filter(process__risk=request.GET["risk"])
     return render(request, "workspaces/opportunity_list.html", {"opportunities": qs, "states": AutomationOpportunity.State.choices, "risks": BusinessProcess.Risk.choices, "filters": request.GET, "current": member})
 
-@login_required
-@require_POST
-def assess_process(request, process_id):
-    member = active_workspace(request)
-    if not member or member.role == "viewer": raise PermissionDenied
-    process = get_object_or_404(BusinessProcess, workspace=member.workspace, pk=process_id)
+def refresh_assessment(process, user, workspace):
     estimate = assess(process)
     title = "Automate: " + process.title
-    opportunity, _ = AutomationOpportunity.objects.get_or_create(process=process, title=title, defaults={"workspace":member.workspace,"created_by":request.user})
+    opportunity, _ = AutomationOpportunity.objects.get_or_create(process=process, title=title, defaults={"workspace":workspace,"created_by":user})
     opportunity.summary = "Deterministic planning estimate from documented process volume, manual work, readiness, and risk. Review assumptions and validate with a pilot."
     opportunity.human_led = process.risk == "high" or process.data_classification in {"confidential", "restricted"}
     opportunity.automation_share_percent = estimate["share"]
@@ -42,10 +37,34 @@ def assess_process(request, process_id):
     opportunity.score = estimate["score"]
     opportunity.assumptions = estimate["assumptions"]
     opportunity.prerequisites = estimate["prerequisites"]
-    if opportunity.state == AutomationOpportunity.State.DISMISSED: opportunity.state = AutomationOpportunity.State.SUGGESTED
+    if opportunity.state == AutomationOpportunity.State.DISMISSED:
+        opportunity.state = AutomationOpportunity.State.SUGGESTED
     opportunity.save()
+    return opportunity
+
+@login_required
+@require_POST
+def assess_process(request, process_id):
+    member = active_workspace(request)
+    if not member or member.role == "viewer": raise PermissionDenied
+    process = get_object_or_404(BusinessProcess, workspace=member.workspace, pk=process_id)
+    opportunity = refresh_assessment(process, request.user, member.workspace)
     AuditEvent.objects.create(workspace=member.workspace, actor=request.user, action="opportunity.assessed", target=opportunity.title, details={"score":opportunity.score})
     return redirect("opportunity_detail", opportunity_id=opportunity.pk)
+
+@login_required
+@require_POST
+def assess_workspace(request):
+    member = active_workspace(request)
+    if not member or member.role == "viewer": raise PermissionDenied
+    processes = BusinessProcess.objects.filter(workspace=member.workspace, lifecycle__in=["draft", "active"]).order_by("pk")[:500]
+    count = 0
+    for process in processes:
+        refresh_assessment(process, request.user, member.workspace)
+        count += 1
+    AuditEvent.objects.create(workspace=member.workspace, actor=request.user, action="opportunity.workspace_assessed", details={"process_count":count})
+    messages.success(request, f"Reviewed {count} process records for automation opportunities.")
+    return redirect("opportunity_list")
 
 @login_required
 def opportunity_detail(request, opportunity_id):
