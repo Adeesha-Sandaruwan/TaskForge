@@ -15,6 +15,7 @@ class Workspace(models.Model):
 
     name = models.CharField(max_length=160)
     industry = models.CharField(max_length=120, blank=True)
+    currency_code = models.CharField(max_length=3, default="LKR", choices=[("LKR", "LKR — Sri Lankan rupee"), ("USD", "USD — US dollar"), ("EUR", "EUR — euro"), ("GBP", "GBP — pound sterling"), ("AUD", "AUD — Australian dollar")])
     company_size = models.CharField(max_length=16, choices=Size.choices, blank=True)
     regions = models.JSONField(default=list, blank=True)
     working_hours = models.CharField(max_length=120, blank=True)
@@ -66,13 +67,17 @@ class Invitation(models.Model):
         return self.accepted_at is None and self.expires_at > timezone.now()
 
 class ImportBatch(models.Model):
+    class Target(models.TextChoices):
+        BUSINESS_DATA = "business_data", "Business data"
+        PROCESS_CATALOG = "process_catalog", "Process catalog"
+
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="imports")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     filename = models.CharField(max_length=255)
+    target = models.CharField(max_length=24, choices=Target.choices, default=Target.BUSINESS_DATA)
     headers = models.JSONField(default=list)
     preview_rows = models.JSONField(default=list)
     records = models.JSONField(default=list, blank=True)
-    records = models.JSONField(default=list)
     row_count = models.PositiveIntegerField(default=0)
     valid_count = models.PositiveIntegerField(default=0)
     errors = models.JSONField(default=list)
@@ -95,3 +100,135 @@ class AuditEvent(models.Model):
 
     def __str__(self):
         return f"{self.action} · {self.workspace} · {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class BusinessProcess(models.Model):
+    class Lifecycle(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        ACTIVE = "active", "Active"
+        ARCHIVED = "archived", "Archived"
+    class Risk(models.TextChoices):
+        LOW = "low", "Low"
+        MEDIUM = "medium", "Medium"
+        HIGH = "high", "High"
+    class Classification(models.TextChoices):
+        PUBLIC = "public", "Public"
+        INTERNAL = "internal", "Internal"
+        CONFIDENTIAL = "confidential", "Confidential"
+        RESTRICTED = "restricted", "Restricted"
+    class AutomationState(models.TextChoices):
+        UNKNOWN = "unknown", "Not assessed"
+        MANUAL = "manual", "Human-led"
+        ASSESS = "assess", "Assessing"
+        PLANNED = "planned", "Planned"
+        AUTOMATED = "automated", "Automated"
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="processes")
+    title = models.CharField(max_length=180)
+    purpose = models.TextField(blank=True)
+    team = models.CharField(max_length=120, blank=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="owned_processes")
+    lifecycle = models.CharField(max_length=16, choices=Lifecycle.choices, default=Lifecycle.DRAFT)
+    risk = models.CharField(max_length=12, choices=Risk.choices, default=Risk.MEDIUM)
+    data_classification = models.CharField(max_length=16, choices=Classification.choices, default=Classification.INTERNAL)
+    automation_state = models.CharField(max_length=16, choices=AutomationState.choices, default=AutomationState.UNKNOWN)
+    systems = models.JSONField(default=list, blank=True)
+    inputs = models.JSONField(default=list, blank=True)
+    outputs = models.JSONField(default=list, blank=True)
+    handoffs = models.JSONField(default=list, blank=True)
+    steps = models.JSONField(default=list, blank=True)
+    diagram_source = models.TextField(blank=True)
+    policy_references = models.JSONField(default=list, blank=True)
+    data_notes = models.TextField(blank=True)
+    weekly_volume = models.PositiveIntegerField(default=0)
+    cycle_minutes = models.PositiveIntegerField(default=0)
+    manual_minutes = models.PositiveIntegerField(default=0)
+    hourly_cost = models.DecimalField(max_digits=9, decimal_places=2, default=0)
+    error_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    exception_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    approval_wait_minutes = models.PositiveIntegerField(default=0)
+    manual_entry_percent = models.PositiveSmallIntegerField(default=0)
+    current_version = models.PositiveIntegerField(default=0)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_processes")
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="updated_processes")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["title"]
+        indexes = [models.Index(fields=["workspace", "lifecycle", "risk"]), models.Index(fields=["workspace", "team"])]
+
+    def __str__(self):
+        return self.title
+
+class ProcessVersion(models.Model):
+    process = models.ForeignKey(BusinessProcess, on_delete=models.CASCADE, related_name="versions")
+    version = models.PositiveIntegerField()
+    editor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    snapshot = models.JSONField()
+    change_note = models.CharField(max_length=240, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-version"]
+        constraints = [models.UniqueConstraint(fields=["process", "version"], name="unique_process_version")]
+
+class ProcessDocument(models.Model):
+    class Kind(models.TextChoices):
+        SOP = "sop", "SOP / policy"
+        INTERVIEW = "interview", "Interview note"
+        OBSERVATION = "observation", "Observation"
+        OTHER = "other", "Other"
+
+    process = models.ForeignKey(BusinessProcess, on_delete=models.CASCADE, related_name="documents")
+    kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.OTHER)
+    title = models.CharField(max_length=180)
+    source_filename = models.CharField(max_length=255, blank=True)
+    content = models.TextField()
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+class AutomationOpportunity(models.Model):
+    class State(models.TextChoices):
+        SUGGESTED = "suggested", "Suggested"
+        ACCEPTED = "accepted", "Accepted"
+        EDITED = "edited", "Edited"
+        DISMISSED = "dismissed", "Dismissed"
+        PLANNED = "planned", "Planned"
+        LIVE = "live", "In production"
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="opportunities")
+    process = models.ForeignKey(BusinessProcess, on_delete=models.CASCADE, related_name="opportunities")
+    title = models.CharField(max_length=180)
+    summary = models.TextField(blank=True)
+    state = models.CharField(max_length=16, choices=State.choices, default=State.SUGGESTED)
+    human_led = models.BooleanField(default=False)
+    automation_share_percent = models.PositiveSmallIntegerField(default=50)
+    estimated_hours_saved_year = models.DecimalField(max_digits=10, decimal_places=1, default=0)
+    estimated_annual_value = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    implementation_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    monthly_run_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    time_to_value_days = models.PositiveIntegerField(default=30)
+    effort_score = models.PositiveSmallIntegerField(default=50)
+    readiness_score = models.PositiveSmallIntegerField(default=0)
+    risk_score = models.PositiveSmallIntegerField(default=0)
+    value_score = models.PositiveSmallIntegerField(default=0)
+    score = models.PositiveSmallIntegerField(default=0)
+    assumptions = models.JSONField(default=dict, blank=True)
+    prerequisites = models.JSONField(default=list, blank=True)
+    actual_hours_saved_year = models.DecimalField(max_digits=10, decimal_places=1, null=True, blank=True)
+    actual_annual_value = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    measured_on = models.DateField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_opportunities")
+    updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-score", "title"]
+        constraints = [models.UniqueConstraint(fields=["process", "title"], name="unique_process_opportunity_title")]
+
+    def __str__(self):
+        return self.title

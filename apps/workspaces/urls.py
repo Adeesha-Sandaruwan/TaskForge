@@ -1,5 +1,7 @@
 from django.urls import path
 from . import views
+from . import process_views, opportunity_views
+from . import exports
 
 urlpatterns = [
     path("", views.dashboard, name="workspace_dashboard"),
@@ -12,5 +14,31 @@ urlpatterns = [
     path("imports/", views.import_csv, name="workspace_import"),
     path("imports/sample.csv", views.sample_csv, name="workspace_import_sample"),
     path("imports/<int:batch_id>/confirm/", views.confirm_import, name="workspace_import_confirm"),
+    path("processes/", process_views.process_list, name="process_list"),
+    path("processes/new/", process_views.process_edit, name="process_create"),
+    path("processes/<int:process_id>/", process_views.process_detail, name="process_detail"),
+    path("processes/<int:process_id>/edit/", process_views.process_edit, name="process_edit"),
+    path("processes/<int:process_id>/versions/<int:version_id>/restore/", process_views.process_restore, name="process_restore"),
+    path("processes/<int:process_id>/documents/add/", process_views.process_document_add, name="process_document_add"),
+    path("processes/<int:process_id>/assess/", opportunity_views.assess_process, name="assess_process"),
+    path("opportunities/", opportunity_views.opportunity_list, name="opportunity_list"),
+    path("opportunities/assess-all/", opportunity_views.assess_workspace, name="opportunity_assess_all"),
+    path("opportunities/compare/", opportunity_views.opportunity_compare, name="opportunity_compare"),
+    path("opportunities/<int:opportunity_id>/", opportunity_views.opportunity_detail, name="opportunity_detail"),
+    path("opportunities/<int:opportunity_id>/action/", opportunity_views.opportunity_action, name="opportunity_action"),
     path("preferences/", views.preferences, name="preferences"),
+    path("processes/", process_views.process_list, name="process_list"),
+    path("processes/new/", process_views.process_edit, name="process_create"),
+    path("processes/<int:process_id>/", process_views.process_detail, name="process_detail"),
+    path("processes/<int:process_id>/edit/", process_views.process_edit, name="process_edit"),
+    path("processes/<int:process_id>/versions/<int:version_id>/restore/", process_views.process_restore, name="process_restore"),
+    path("processes/<int:process_id>/documents/add/", process_views.process_document_add, name="process_document_add"),
+    path("processes/<int:process_id>/assess/", opportunity_views.assess_process, name="assess_process"),
+    path("opportunities/", opportunity_views.opportunity_list, name="opportunity_list"),
+    path("opportunities/assess-all/", opportunity_views.assess_workspace, name="opportunity_assess_all"),
+    path("opportunities/compare/", opportunity_views.opportunity_compare, name="opportunity_compare"),
+    path("opportunities/<int:opportunity_id>/", opportunity_views.opportunity_detail, name="opportunity_detail"),
+    path("opportunities/<int:opportunity_id>/action/", opportunity_views.opportunity_action, name="opportunity_action"),
+    path("processes/export.csv", exports.process_export, name="process_export"),
+    path("opportunities/export.csv", exports.opportunity_export, name="opportunity_export"),
 ]

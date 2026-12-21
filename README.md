@@ -57,3 +57,18 @@ Workspace owners can edit company details, create separate workspaces, invite te
 English/Sinhala labels and light/dark themes are available in the signed-in navigation. Google sign-in uses django-allauth. To enable it, configure a Google OAuth web client and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`. Add `http://127.0.0.1:8000/accounts/google/login/callback/` to the OAuth client's authorized redirect URIs. Do not commit these values.
 
 For production, configure HTTPS, a unique Django secret, allowed hosts, SMTP, and account email verification. Google OAuth remains unavailable until its client credentials are configured.
+# Business process discovery and opportunity assessment
+
+The process catalog supports workspace-scoped process records with owner, team, lifecycle, risk, data classification, systems, inputs, outputs, handoffs, policy references, data notes, current steps, a Mermaid-style source field, and a live step-flow preview. It records volume, total cycle time, manual minutes, hourly cost, errors, exceptions, approval wait, and manual-entry share. Each save creates an immutable version snapshot with editor and change note; prior versions can be restored as a new revision. Interview/observation notes and UTF-8 TXT, Markdown, or CSV documents up to 512 KB are stored with the process.
+
+The catalog can search name/team/purpose and filter by team, risk, lifecycle, automation state, and estimated annual manual value. Process and opportunity CSV exports are workspace scoped and neutralize spreadsheet formulas.
+
+## Opportunity scoring
+
+Choose **Assess automation** on one process or **Assess process catalog** to create/update candidates. This is a deterministic planning heuristic, not a generative AI recommendation. It calculates estimated annual manual hours from weekly volume × manual minutes × 52 / 60, then applies a 50%, 65%, or 75% automatable-share assumption for high, medium, or low risk. Annual value multiplies estimated hours by the entered hourly cost. The priority score blends value (40%), readiness (30%), inverse effort (20%), and inverse risk (10%). The detail page shows the formulas and missing prerequisites. These estimates need a pilot and owner review before anyone treats them as savings.
+
+Implementation cost starts from estimated implementation hours (12 base + 4 per mapped step + 8 per connected system, with risk/data-classification additions) multiplied by the entered hourly cost. Monthly run cost starts at 5% of annual estimated value divided by 12. Time-to-value uses two calendar days per eight implementation hours, with a seven-day minimum. Users can override those planning assumptions; assessment refreshes preserve overrides and human-led decisions. Enter actual annual hours and value after a pilot to compare measured impact with the original estimate.
+
+High-risk, confidential, and restricted-data processes are flagged for human oversight. Heuristic bottleneck signals can highlight manual entry, approval waits, recurring errors/exceptions, high recurring manual workload, multiple handoffs, and possible process overlap. Similarity warnings are only prompts for investigation.
+
+The process catalogue, editable map, revisions, documents, recommendations, decisions, and measured impact are implemented in this branch. Assessment currently uses rules and recorded process metrics; it does not call an external AI model. No workflow is executed or third-party business-system action is taken.

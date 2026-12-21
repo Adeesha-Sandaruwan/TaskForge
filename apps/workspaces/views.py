@@ -12,7 +12,7 @@ from django.http import FileResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
-from .models import AuditEvent, ImportBatch, Invitation, Membership, Workspace
+from .models import AuditEvent, BusinessProcess, ImportBatch, Invitation, Membership, ProcessVersion, Workspace
 
 
 def active_workspace(request):
@@ -104,6 +104,8 @@ def profile(request):
                 return render(request, "workspaces/profile.html", {"workspace": workspace, "sizes": Workspace.Size.choices})
             workspace.name = name
             workspace.industry = request.POST.get("industry", "").strip()[:120]
+            if request.POST.get("currency_code") in {"LKR", "USD", "EUR", "GBP", "AUD"}:
+                workspace.currency_code = request.POST["currency_code"]
             workspace.company_size = request.POST.get("company_size", "")
             workspace.regions = [x.strip() for x in request.POST.get("regions", "").split(",") if x.strip()][:30]
             workspace.working_hours = request.POST.get("working_hours", "").strip()[:120]
@@ -172,6 +174,9 @@ def import_csv(request):
     batch = None
     if request.method == "POST":
         upload = request.FILES.get("file")
+        target = request.POST.get("target", ImportBatch.Target.BUSINESS_DATA)
+        if target not in {ImportBatch.Target.BUSINESS_DATA, ImportBatch.Target.PROCESS_CATALOG}:
+            target = ImportBatch.Target.BUSINESS_DATA
         extension = upload.name.rsplit(".", 1)[-1].lower() if upload and "." in upload.name else ""
         if not upload or upload.size > 2 * 1024 * 1024 or extension not in {"csv", "xlsx"}:
             messages.error(request, "Choose a CSV or XLSX spreadsheet no larger than 2 MB.")
@@ -198,12 +203,14 @@ def import_csv(request):
                 errors = []
                 safe_rows = []
                 for index, row in enumerate(rows, start=2):
-                    clean = {str(k): str(v or "").strip()[:2000] for k, v in row.items() if k}
+                    clean = {str(k).strip().casefold(): str(v or "").strip()[:2000] for k, v in row.items() if k}
                     if not any(clean.values()):
                         errors.append({"row": index, "message": "Row is empty and will be skipped"})
+                    elif target == ImportBatch.Target.PROCESS_CATALOG and not (clean.get("process_name") or clean.get("title") or clean.get("process") or clean.get("name")):
+                        errors.append({"row": index, "message": "Process import needs a process_name, title, process, or name column"})
                     else:
                         safe_rows.append(clean)
-                batch = ImportBatch.objects.create(workspace=membership.workspace, created_by=request.user, filename=upload.name[:255], headers=headers, preview_rows=safe_rows[:10], records=safe_rows, row_count=len(rows), valid_count=len(safe_rows), errors=errors[:100])
+                batch = ImportBatch.objects.create(workspace=membership.workspace, created_by=request.user, filename=upload.name[:255], target=target, headers=headers, preview_rows=safe_rows[:10], records=safe_rows, row_count=len(rows), valid_count=len(safe_rows), errors=errors[:100])
             except (UnicodeDecodeError, csv.Error, ValueError) as exc:
                 messages.error(request, f"Could not read this CSV: {exc}")
     return render(request, "workspaces/import.html", {"batch": batch, "batches": membership.workspace.imports.order_by("-created_at")[:10]})
@@ -215,8 +222,28 @@ def confirm_import(request, batch_id):
     require_manager(membership)
     batch = get_object_or_404(ImportBatch, pk=batch_id, workspace=membership.workspace)
     if not batch.committed_at:
-        batch.committed_at = timezone.now()
-        batch.save(update_fields=["committed_at"])
+        with transaction.atomic():
+            if batch.target == ImportBatch.Target.PROCESS_CATALOG:
+                from .process_views import process_snapshot
+                created = 0
+                for row in batch.records:
+                    title = (row.get("process_name") or row.get("title") or row.get("process") or row.get("name") or "").strip()[:180]
+                    if not title or BusinessProcess.objects.filter(workspace=membership.workspace, title__iexact=title).exists():
+                        continue
+                    try:
+                        weekly = int(row.get("weekly_volume") or ({"daily": "5", "weekly": "1", "hourly": "40"}.get(row.get("frequency", "").lower(), "0")))
+                        minutes = int(row.get("manual_minutes") or row.get("minutes_per_run") or "0")
+                        if min(weekly, minutes) < 0: raise ValueError
+                    except ValueError:
+                        batch.errors.append({"row": "?", "message": f"Skipped {title}: volume and minutes must be non-negative numbers."})
+                        continue
+                    team = row.get("team") or row.get("owner") or ""
+                    process = BusinessProcess.objects.create(workspace=membership.workspace, title=title, purpose=row.get("purpose") or row.get("pain_points", ""), team=team[:120], systems=[x.strip() for x in (row.get("systems", "").replace(";", ",").split(",")) if x.strip()][:50], inputs=[x.strip() for x in row.get("inputs", "").split(",") if x.strip()][:50], outputs=[x.strip() for x in row.get("outputs", "").split(",") if x.strip()][:50], steps=[{"name": x.strip(), "owner": team[:120]} for x in re.split(r"[;|]", row.get("manual_steps", row.get("steps", ""))) if x.strip()][:60], weekly_volume=weekly, cycle_minutes=minutes, manual_minutes=minutes, created_by=request.user, updated_by=request.user, current_version=1)
+                    ProcessVersion.objects.create(process=process, version=1, editor=request.user, snapshot=process_snapshot(process), change_note="Imported from " + batch.filename[:200])
+                    created += 1
+                batch.valid_count = created
+            batch.committed_at = timezone.now()
+            batch.save(update_fields=["committed_at", "valid_count", "errors"])
         AuditEvent.objects.create(workspace=membership.workspace, actor=request.user, action="data.import_committed", target=batch.filename, details={"rows": batch.valid_count})
         messages.success(request, f"Import saved with {batch.valid_count} valid rows for review.")
     return redirect("workspace_import")
