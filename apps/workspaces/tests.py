@@ -124,3 +124,17 @@ class WorkspaceFlowsTests(TestCase):
         response = self.client.post(reverse("opportunity_assess_all"))
         self.assertRedirects(response, reverse("opportunity_list"))
         self.assertEqual(AutomationOpportunity.objects.filter(workspace=self.workspace).count(), 1)
+
+    def test_process_catalog_spreadsheet_import_creates_versioned_process(self):
+        from .models import BusinessProcess, ImportBatch, ProcessVersion
+        upload = SimpleUploadedFile("process.csv", b"process_name,owner,frequency,minutes_per_run,systems,manual_steps,pain_points\nInvoice matching,Finance,weekly,40,ERP;Email,Match invoice;Approve,Copy-paste errors\n", content_type="text/csv")
+        preview = self.client.post(reverse("workspace_import"), {"file":upload,"target":"process_catalog"})
+        self.assertEqual(preview.status_code, 200)
+        batch = ImportBatch.objects.get(target=ImportBatch.Target.PROCESS_CATALOG)
+        response = self.client.post(reverse("workspace_import_confirm", args=[batch.pk]))
+        self.assertEqual(response.status_code, 302)
+        process = BusinessProcess.objects.get(title="Invoice matching", workspace=self.workspace)
+        self.assertEqual(process.weekly_volume, 1)
+        self.assertEqual(process.systems, ["ERP", "Email"])
+        self.assertEqual(process.current_version, 1)
+        self.assertEqual(ProcessVersion.objects.filter(process=process).count(), 1)
