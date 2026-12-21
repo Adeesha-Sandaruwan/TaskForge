@@ -67,9 +67,14 @@ class Invitation(models.Model):
         return self.accepted_at is None and self.expires_at > timezone.now()
 
 class ImportBatch(models.Model):
+    class Target(models.TextChoices):
+        BUSINESS_DATA = "business_data", "Business data"
+        PROCESS_CATALOG = "process_catalog", "Process catalog"
+
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="imports")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     filename = models.CharField(max_length=255)
+    target = models.CharField(max_length=24, choices=Target.choices, default=Target.BUSINESS_DATA)
     headers = models.JSONField(default=list)
     preview_rows = models.JSONField(default=list)
     records = models.JSONField(default=list, blank=True)
