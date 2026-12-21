@@ -138,3 +138,21 @@ class WorkspaceFlowsTests(TestCase):
         self.assertEqual(process.systems, ["ERP", "Email"])
         self.assertEqual(process.current_version, 1)
         self.assertEqual(ProcessVersion.objects.filter(process=process).count(), 1)
+
+    def test_restricted_process_gets_human_oversight_flag(self):
+        from .models import AutomationOpportunity, BusinessProcess
+        process = BusinessProcess.objects.create(workspace=self.workspace, title="Approve payments", risk="high", data_classification="restricted", created_by=self.owner, updated_by=self.owner, weekly_volume=40, manual_minutes=20, hourly_cost=60)
+        self.client.post(reverse("assess_process", args=[process.pk]))
+        opportunity = AutomationOpportunity.objects.get(process=process)
+        self.assertTrue(opportunity.human_led)
+        self.assertTrue(any("security" in item.lower() or "policy" in item.lower() for item in opportunity.prerequisites))
+
+    def test_process_documents_capture_notes_and_text_uploads(self):
+        from .models import BusinessProcess, ProcessDocument
+        process = BusinessProcess.objects.create(workspace=self.workspace, title="Returns", created_by=self.owner, updated_by=self.owner)
+        upload = SimpleUploadedFile("interview.md", b"Ask the shift lead before refunding.", content_type="text/markdown")
+        response = self.client.post(reverse("process_document_add", args=[process.pk]), {"kind":"interview", "title":"Shift lead interview", "content":"Observed manual check.", "attachment":upload})
+        self.assertEqual(response.status_code, 302)
+        note = ProcessDocument.objects.get(process=process)
+        self.assertIn("Ask the shift lead", note.content)
+        self.assertEqual(note.source_filename, "interview.md")
