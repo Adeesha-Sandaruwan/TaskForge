@@ -10,7 +10,9 @@ urlpatterns = [
     path("accounts/login/", LoginView.as_view(template_name="accounts/login.html"), name="login"),
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
     path("accounts/", include("allauth.urls")),
-    path("workspace/", include("apps.workspaces.urls")),
+    path("workspace/ai/", include("apps.workspaces.ai.urls")),`r`n    path("workspace/", include("apps.workspaces.urls")),
     path("health/", health, name="health"),
     path("", home, name="home"),
 ]
+ 
+
