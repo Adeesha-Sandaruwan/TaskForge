@@ -185,9 +185,71 @@ class ProcessDocument(models.Model):
     title = models.CharField(max_length=180)
     source_filename = models.CharField(max_length=255, blank=True)
     content = models.TextField()
+    approved_for_ai = models.BooleanField(default=False, help_text="Only approved documents can be included in AI context.")
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class AIWorkspaceSettings(models.Model):
+    class Provider(models.TextChoices):
+        DISABLED = "disabled", "Disabled"
+        OPENAI = "openai", "OpenAI"
+    workspace = models.OneToOneField(Workspace, on_delete=models.CASCADE, related_name="ai_settings")
+    provider = models.CharField(max_length=16, choices=Provider.choices, default=Provider.DISABLED)
+    model = models.CharField(max_length=80, default="gpt-4.1-mini")
+    enabled = models.BooleanField(default=False)
+    allow_external_processing = models.BooleanField(default=False)
+    require_review = models.BooleanField(default=True)
+    system_instructions = models.TextField(blank=True, max_length=4000)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    updated_at = models.DateTimeField(auto_now=True)
+
+class KnowledgeDocument(models.Model):
+    class Classification(models.TextChoices):
+        PUBLIC = "public", "Public"
+        INTERNAL = "internal", "Internal"
+        CONFIDENTIAL = "confidential", "Confidential"
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="knowledge_documents")
+    title = models.CharField(max_length=180)
+    content = models.TextField()
+    source_filename = models.CharField(max_length=255, blank=True)
+    classification = models.CharField(max_length=16, choices=Classification.choices, default=Classification.INTERNAL)
+    approved_for_ai = models.BooleanField(default=False)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["workspace", "approved_for_ai"])]
+
+class AIPromptTemplate(models.Model):
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="ai_prompt_templates")
+    title = models.CharField(max_length=120)
+    purpose = models.CharField(max_length=24, default="question")
+    prompt = models.TextField(max_length=4000)
+    enabled = models.BooleanField(default=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+class AIReview(models.Model):
+    class State(models.TextChoices):
+        PENDING = "pending", "Pending review"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="ai_reviews")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="ai_drafts")
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="ai_reviews_completed")
+    purpose = models.CharField(max_length=24)
+    title = models.CharField(max_length=180, blank=True)
+    content = models.TextField()
+    sources = models.JSONField(default=list)
+    model = models.CharField(max_length=80)
+    state = models.CharField(max_length=12, choices=State.choices, default=State.PENDING)
+    review_note = models.CharField(max_length=1000, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
     class Meta:
         ordering = ["-created_at"]
 
