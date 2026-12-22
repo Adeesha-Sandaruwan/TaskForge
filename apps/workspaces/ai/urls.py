@@ -10,5 +10,7 @@ urlpatterns = [
     path("prompts/", views.prompts, name="ai_prompts"),
     path("reviews/", views.review_list, name="ai_reviews"),
     path("reviews/<int:review_id>/", views.review_detail, name="ai_review_detail"),
+    path("process-document/<int:document_id>/approval/", views.process_document_approval, name="ai_process_document_approval"),
 ]
     path("process-document/<int:document_id>/approval/", views.process_document_approval, name="ai_process_document_approval"),
+
