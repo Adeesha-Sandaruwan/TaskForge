@@ -1,5 +1,5 @@
 from django import forms
-from .models import AIWorkspaceSettings, AIPromptTemplate, KnowledgeDocument
+from ..models import AIWorkspaceSettings, AIPromptTemplate, KnowledgeDocument
 
 class KnowledgeDocumentForm(forms.ModelForm):
     attachment = forms.FileField(required=False, help_text="UTF-8 .txt, .md, or .csv up to 512 KB")
@@ -33,3 +33,4 @@ class AIPromptTemplateForm(forms.ModelForm):
         model = AIPromptTemplate
         fields = ["title", "purpose", "prompt"]
         widgets = {"prompt": forms.Textarea(attrs={"rows": 4})}
+

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import AIReview, AIWorkspaceSettings, AIPromptTemplate, KnowledgeDocument
+from ..models import AIReview, AIWorkspaceSettings, AIPromptTemplate, KnowledgeDocument
 
 @admin.register(AIWorkspaceSettings)
 class AIWorkspaceSettingsAdmin(admin.ModelAdmin):
@@ -28,3 +28,4 @@ class AIReviewAdmin(admin.ModelAdmin):
     readonly_fields = ("workspace", "created_by", "purpose", "title", "content", "sources", "model", "state", "reviewed_by", "review_note", "created_at", "reviewed_at")
     def has_add_permission(self, request): return False
     def has_change_permission(self, request, obj=None): return False
+

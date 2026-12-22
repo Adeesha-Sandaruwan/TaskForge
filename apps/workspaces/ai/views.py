@@ -97,7 +97,7 @@ def ask(request):
         answer = generate(model=settings.model, instructions=settings.system_instructions, question=question, sources=sources, purpose=purpose)
     except (ImproperlyConfigured, RuntimeError) as exc:
         messages.error(request, str(exc)); return redirect("ai_ask")
-    review = AIReview.objects.create(workspace=ws, created_by=request.user, purpose=purpose, title=question[:180], content=answer, sources=[{k: s[k] for k in ("kind", "id", "title")} for s in sources], model=settings.model)
+    review = AIReview.objects.create(workspace=ws, created_by=request.user, purpose=purpose, title=question[:180], content=answer, sources=[{k: s[k] for k in ("kind", "id", "title", "url")} for s in sources], model=settings.model)
     AuditEvent.objects.create(workspace=ws, actor=request.user, action="ai.draft_created", target=f"review:{review.pk}", details={"purpose": purpose, "model": settings.model, "source_count": len(sources), "sources": review.sources, "review_required": settings.require_review})
     messages.success(request, "AI draft saved for human review. It has not changed any business system.")
     return redirect("ai_review_detail", review_id=review.pk)
@@ -141,3 +141,4 @@ def process_document_approval(request, document_id):
     AuditEvent.objects.create(workspace=member.workspace, actor=request.user, action="ai.process_document_approval_changed", target=doc.title, details={"approved": doc.approved_for_ai})
     messages.success(request, "AI source approval updated.")
     return redirect("process_detail", process_id=doc.process_id)
+
