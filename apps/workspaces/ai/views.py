@@ -124,3 +124,20 @@ def review_detail(request, review_id):
         AuditEvent.objects.create(workspace=member.workspace, actor=request.user, action=f"ai.draft_{action}d", target=f"review:{review.pk}", details={"state": review.state})
         messages.success(request, "Draft review recorded. No outside action was performed."); return redirect("ai_review_detail", review_id=review.pk)
     return render(request, "ai/review_detail.html", {"current": member, "review": review})
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect
+from django.views.decorators.http import require_POST
+from apps.workspaces.models import AuditEvent, ProcessDocument
+from apps.workspaces.views import active_workspace, require_manager
+
+@login_required
+@require_POST
+def process_document_approval(request, document_id):
+    member = active_workspace(request); require_manager(member)
+    doc = get_object_or_404(ProcessDocument, pk=document_id, process__workspace=member.workspace)
+    doc.approved_for_ai = not doc.approved_for_ai
+    doc.save(update_fields=["approved_for_ai"])
+    AuditEvent.objects.create(workspace=member.workspace, actor=request.user, action="ai.process_document_approval_changed", target=doc.title, details={"approved": doc.approved_for_ai})
+    messages.success(request, "AI source approval updated.")
+    return redirect("process_detail", process_id=doc.process_id)
