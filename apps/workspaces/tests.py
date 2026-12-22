@@ -52,9 +52,12 @@ class WorkspaceFlowsTests(TestCase):
         response = self.client.get(reverse("workspace_dashboard"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Good to see you")
+        self.assertContains(response, "tour-box[hidden]")
 
     def test_profile_and_import_screens_render(self):
-        self.assertEqual(self.client.get(reverse("workspace_profile")).status_code, 200)
+        profile = self.client.get(reverse("workspace_profile"))
+        self.assertEqual(profile.status_code, 200)
+        self.assertNotContains(profile, 'id="tour"')
         self.assertEqual(self.client.get(reverse("workspace_import")).status_code, 200)
 
     def test_process_create_versions_and_opportunity_estimate(self):

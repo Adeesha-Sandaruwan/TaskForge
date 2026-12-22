@@ -63,3 +63,5 @@ class AutomationOpportunityAdmin(admin.ModelAdmin):
     list_filter = ("state", "human_led")
     search_fields = ("title", "process__title", "workspace__name")
     readonly_fields = ("created_by", "created_at", "updated_at")
+
+from .ai import admin as ai_admin
