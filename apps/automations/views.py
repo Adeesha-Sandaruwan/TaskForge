@@ -1,5 +1,79 @@
-from django.http import HttpResponse
+import json
+from datetime import timedelta
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+from apps.workspaces.models import AuditEvent, Membership
+from apps.workspaces.views import active_workspace, require_manager
+from .forms import ConnectorForm, WorkflowForm
+from .models import Approval, Connector, ConnectorEvent, Simulation, Workflow, WorkflowVersion
 
-def workflow_list(request): return HttpResponse("Workflows")
-def workflow_create(request): return HttpResponse("Create workflow")
-def workflow_detail(request, workflow_id): return HttpResponse("Workflow")
+def _member(request):
+    member=active_workspace(request)
+    if not member: raise PermissionDenied
+    return member
+
+@login_required
+def workflow_list(request):
+    m=_member(request); return render(request,"automations/list.html",{"current":m,"workflows":Workflow.objects.filter(workspace=m.workspace)})
+
+@login_required
+def workflow_create(request):
+    m=_member(request); require_manager(m)
+    form=WorkflowForm(request.POST or None,initial={"definition_text":"[]"})
+    if request.method=="POST" and form.is_valid():
+        w=form.save(commit=False);w.workspace=m.workspace;w.owner=request.user;w.definition={"steps":form.cleaned_data["definition_text"]};w.save();w.current_version=1;w.save(update_fields=["current_version"]);WorkflowVersion.objects.create(workflow=w,number=1,definition=w.definition,editor=request.user,note="Created workflow");AuditEvent.objects.create(workspace=m.workspace,actor=request.user,action="workflow.created",target=w.name);return redirect("workflow_detail",workflow_id=w.pk)
+    return render(request,"automations/form.html",{"current":m,"form":form})
+
+@login_required
+def workflow_detail(request,workflow_id):
+    m=_member(request);w=get_object_or_404(Workflow,pk=workflow_id,workspace=m.workspace);form=WorkflowForm(request.POST or None,instance=w,initial={"definition_text":json.dumps(w.definition.get("steps",[]),indent=2)})
+    if request.method=="POST":
+        require_manager(m)
+        action=request.POST.get("action")
+        if action=="save" and form.is_valid():
+            w=form.save(commit=False);w.definition={"steps":form.cleaned_data["definition_text"]};w.current_version+=1;w.state=Workflow.State.DRAFT;w.save();WorkflowVersion.objects.create(workflow=w,number=w.current_version,definition=w.definition,editor=request.user,note="Saved draft");AuditEvent.objects.create(workspace=m.workspace,actor=request.user,action="workflow.draft_saved",target=w.name);return redirect("workflow_detail",workflow_id=w.pk)
+        if action=="simulate":
+            sample={k:v for k,v in request.POST.items() if k.startswith("sample_")};steps=w.definition.get("steps",[]);outcomes=["success","failure","timeout","unusual_input"]
+            result={"outcomes":outcomes,"steps":len(steps),"external_actions_executed":False,"note":"Structural simulation only; provider side effects are disabled."};Simulation.objects.create(workflow=w,actor=request.user,sample=sample,result=result);return render(request,"automations/detail.html",{"current":m,"workflow":w,"form":form,"simulations":w.simulations.all()[:5],"result":result})
+        if action=="publish":
+            Approval.objects.create(workspace=m.workspace,workflow=w,requester=request.user,approver=m.workspace.memberships.filter(role__in=["owner","admin"]).exclude(user=request.user).values_list("user_id",flat=True).first(),reason="Workflow publish request",expires_at=timezone.now()+timedelta(days=3));w.state=Workflow.State.PENDING;w.save(update_fields=["state"]);messages.success(request,"Sent for independent approval.");return redirect("workflow_detail",workflow_id=w.pk)
+        if action in {"pause","resume","stop"}:
+            w.emergency_stopped=action=="stop";w.state=Workflow.State.PAUSED if action in {"pause","stop"} else Workflow.State.DRAFT;w.save(update_fields=["emergency_stopped","state"]);return redirect("workflow_detail",workflow_id=w.pk)
+    return render(request,"automations/detail.html",{"current":m,"workflow":w,"form":form,"simulations":w.simulations.all()[:5]})
+
+@login_required
+def connector_list(request):
+    m=_member(request);form=ConnectorForm(request.POST or None)
+    if request.method=="POST":
+        require_manager(m)
+        if form.is_valid():
+            c=form.save(commit=False);c.workspace=m.workspace;c.created_by=request.user;c.permissions=form.cleaned_data["permissions"];c.save();ConnectorEvent.objects.create(connector=c,actor=request.user,action="created",detail={"permissions":c.permissions});return redirect("connector_list")
+    return render(request,"automations/connectors.html",{"current":m,"form":form,"connectors":Connector.objects.filter(workspace=m.workspace)})
+
+@login_required
+@require_POST
+def connector_action(request,connector_id):
+    m=_member(request);require_manager(m);c=get_object_or_404(Connector,pk=connector_id,workspace=m.workspace);action=request.POST.get("action")
+    if action=="disconnect": c.status="disconnected";c.credential_secret="";c.last_error=""
+    elif action=="test": c.last_checked=timezone.now();c.status="needs_credentials";c.last_error="Provider adapter credentials are not configured. No external request was made."
+    elif action=="pause": c.status="paused"
+    c.save();ConnectorEvent.objects.create(connector=c,actor=request.user,action=action,detail={"status":c.status});return redirect("connector_list")
+
+@login_required
+def approval_inbox(request):
+    m=_member(request);qs=Approval.objects.filter(workspace=m.workspace)
+    return render(request,"automations/approvals.html",{"current":m,"approvals":qs.select_related("workflow","requester","approver")})
+
+@login_required
+@require_POST
+def approval_action(request,approval_id):
+    m=_member(request);a=get_object_or_404(Approval,pk=approval_id,workspace=m.workspace)
+    if a.state!="pending" or a.requester_id==request.user.pk or (a.approver_id and a.approver_id!=request.user.pk and a.backup_approver_id!=request.user.pk): raise PermissionDenied
+    if a.expires_at and a.expires_at<=timezone.now(): a.state="expired"
+    elif request.POST.get("action") in {"approve","reject"}: a.state="approved" if request.POST["action"]=="approve" else "rejected";a.review_reason=request.POST.get("reason","")[:1000];a.reviewed_at=timezone.now()
+    if a.state=="approved" and a.workflow: a.workflow.state=Workflow.State.PUBLISHED;a.workflow.save(update_fields=["state"])
+    a.save();return redirect("approval_inbox")
