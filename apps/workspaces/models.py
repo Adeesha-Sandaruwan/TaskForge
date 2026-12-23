@@ -24,6 +24,7 @@ class Workspace(models.Model):
     timezone = models.CharField(max_length=64, default="UTC")
     brand_color = models.CharField(max_length=7, default="#4f7cff")
     onboarding_complete = models.BooleanField(default=False)
+    automation_emergency_stopped = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -294,3 +295,5 @@ class AutomationOpportunity(models.Model):
 
     def __str__(self):
         return self.title
+
+

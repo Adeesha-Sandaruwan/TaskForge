@@ -1,0 +1,36 @@
+import uuid
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+
+class Workflow(models.Model):
+    class State(models.TextChoices): DRAFT="draft","Draft"; PENDING="pending","Pending approval"; PUBLISHED="published","Published"; PAUSED="paused","Paused"
+    workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="workflows")
+    name=models.CharField(max_length=160); description=models.TextField(blank=True); definition=models.JSONField(default=dict)
+    owner=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,related_name="owned_workflows")
+    risk=models.CharField(max_length=16,default="medium",choices=[("low","Low"),("medium","Medium"),("high","High"),("critical","Critical")])
+    state=models.CharField(max_length=16,choices=State.choices,default=State.DRAFT); emergency_stopped=models.BooleanField(default=False)
+    current_version=models.PositiveIntegerField(default=0); created_at=models.DateTimeField(auto_now_add=True); updated_at=models.DateTimeField(auto_now=True)
+    class Meta: ordering=["-updated_at"]
+class WorkflowVersion(models.Model):
+    workflow=models.ForeignKey(Workflow,on_delete=models.CASCADE,related_name="versions"); number=models.PositiveIntegerField(); definition=models.JSONField(); editor=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT); note=models.CharField(max_length=240,blank=True); created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: constraints=[models.UniqueConstraint(fields=["workflow","number"],name="unique_workflow_version")]; ordering=["-number"]
+class WorkflowTemplate(models.Model):
+    workspace=models.ForeignKey("workspaces.Workspace",null=True,blank=True,on_delete=models.CASCADE,related_name="workflow_templates")
+    name=models.CharField(max_length=140);description=models.TextField(blank=True);definition=models.JSONField(default=dict);is_public=models.BooleanField(default=False);created_by=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,on_delete=models.SET_NULL);created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: ordering=["name"]
+class ActionTemplate(models.Model):
+    workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="action_templates");name=models.CharField(max_length=120);connector_type=models.CharField(max_length=24);schema=models.JSONField(default=dict);created_by=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT);created_at=models.DateTimeField(auto_now_add=True)
+class Connector(models.Model):
+    PROVIDERS=[(x,x.replace("_"," ").title()) for x in ["email","calendar","cloud_storage","spreadsheet","crm","helpdesk","accounting","project_tool","webhook","generic_api"]]
+    workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="connectors"); provider=models.CharField(max_length=24,choices=PROVIDERS); name=models.CharField(max_length=120); status=models.CharField(max_length=16,default="disconnected"); permissions=models.JSONField(default=list); config=models.JSONField(default=dict,blank=True); secret_reference=models.CharField(max_length=180,blank=True,help_text="Reference to a server-side secret; never store provider tokens here."); last_checked=models.DateTimeField(null=True,blank=True); last_error=models.CharField(max_length=500,blank=True); created_by=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT); created_at=models.DateTimeField(auto_now_add=True)
+class ConnectorEvent(models.Model):
+    connector=models.ForeignKey(Connector,on_delete=models.CASCADE,related_name="events"); actor=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,on_delete=models.SET_NULL); action=models.CharField(max_length=40); detail=models.JSONField(default=dict); created_at=models.DateTimeField(auto_now_add=True)
+class Approval(models.Model):
+    STATES=[("pending","Pending"),("approved","Approved"),("rejected","Rejected"),("expired","Expired"),("cancelled","Cancelled")]
+    workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="automation_approvals"); workflow=models.ForeignKey(Workflow,null=True,blank=True,on_delete=models.CASCADE,related_name="approvals"); requester=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,related_name="approval_requests"); approver=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.PROTECT,related_name="approvals_to_review"); backup_approver=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.PROTECT,related_name="backup_approvals"); state=models.CharField(max_length=12,choices=STATES,default="pending"); reason=models.TextField(blank=True); review_reason=models.TextField(blank=True); expires_at=models.DateTimeField(null=True,blank=True); reviewed_at=models.DateTimeField(null=True,blank=True); created_at=models.DateTimeField(auto_now_add=True); amount=models.DecimalField(max_digits=12,decimal_places=2,null=True,blank=True)
+class ApprovalPolicy(models.Model):
+    workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="approval_policies");risk_level=models.CharField(max_length=16,choices=[("medium","Medium"),("high","High"),("critical","Critical")],default="high");amount_threshold=models.DecimalField(max_digits=12,decimal_places=2,null=True,blank=True);approval_count=models.PositiveSmallIntegerField(default=1);expiry_hours=models.PositiveSmallIntegerField(default=72);active=models.BooleanField(default=True)
+class Simulation(models.Model):
+    workflow=models.ForeignKey(Workflow,on_delete=models.CASCADE,related_name="simulations"); actor=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT); sample=models.JSONField(default=dict); result=models.JSONField(default=dict); created_at=models.DateTimeField(auto_now_add=True)
+
