@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from apps.workspaces.models import AuditEvent, Membership
 from apps.workspaces.views import active_workspace, require_manager
 from .forms import ConnectorForm, WorkflowForm
-from .models import Approval, Connector, ConnectorEvent, Simulation, Workflow, WorkflowVersion
+from .models import Approval, Connector, ConnectorEvent, Simulation, Workflow, WorkflowVersion`r`nfrom .policies import required_policy
 
 def _member(request):
     member=active_workspace(request)
@@ -40,9 +40,9 @@ def workflow_detail(request,workflow_id):
             sample={k:v for k,v in request.POST.items() if k.startswith("sample_")};steps=w.definition.get("steps",[]);outcomes=["success","failure","timeout","unusual_input"]
             result={"outcomes":outcomes,"steps":len(steps),"external_actions_executed":False,"note":"Structural simulation only; provider side effects are disabled."};Simulation.objects.create(workflow=w,actor=request.user,sample=sample,result=result);return render(request,"automations/detail.html",{"current":m,"workflow":w,"form":form,"simulations":w.simulations.all()[:5],"result":result})
         if action=="publish":
-            Approval.objects.create(workspace=m.workspace,workflow=w,requester=request.user,approver=m.workspace.memberships.filter(role__in=["owner","admin"]).exclude(user=request.user).values_list("user_id",flat=True).first(),reason="Workflow publish request",expires_at=timezone.now()+timedelta(days=3));w.state=Workflow.State.PENDING;w.save(update_fields=["state"]);messages.success(request,"Sent for independent approval.");return redirect("workflow_detail",workflow_id=w.pk)
+            policy=required_policy(w);approver=m.workspace.memberships.filter(role__in=["owner","admin"]).exclude(user=request.user).values_list("user_id",flat=True).first();Approval.objects.create(workspace=m.workspace,workflow=w,requester=request.user,approver=approver,reason="Workflow publish request",expires_at=timezone.now()+timedelta(hours=policy.expiry_hours if policy else 72));w.state=Workflow.State.PENDING;w.save(update_fields=["state"]);messages.success(request,"Sent for independent approval.");return redirect("workflow_detail",workflow_id=w.pk)
         if action in {"pause","resume","stop"}:
-            w.emergency_stopped=action=="stop";w.state=Workflow.State.PAUSED if action in {"pause","stop"} else Workflow.State.DRAFT;w.save(update_fields=["emergency_stopped","state"]);return redirect("workflow_detail",workflow_id=w.pk)
+            if action=="resume" and m.workspace.automation_emergency_stopped: raise PermissionDenied;w.emergency_stopped=action=="stop";w.state=Workflow.State.PAUSED if action in {"pause","stop"} else Workflow.State.DRAFT;w.save(update_fields=["emergency_stopped","state"]);return redirect("workflow_detail",workflow_id=w.pk)
     return render(request,"automations/detail.html",{"current":m,"workflow":w,"form":form,"simulations":w.simulations.all()[:5]})
 
 @login_required
@@ -77,4 +77,5 @@ def approval_action(request,approval_id):
     elif request.POST.get("action") in {"approve","reject"}: a.state="approved" if request.POST["action"]=="approve" else "rejected";a.review_reason=request.POST.get("reason","")[:1000];a.reviewed_at=timezone.now()
     if a.state=="approved" and a.workflow: a.workflow.state=Workflow.State.PUBLISHED;a.workflow.save(update_fields=["state"])
     a.save();return redirect("approval_inbox")
+
 
