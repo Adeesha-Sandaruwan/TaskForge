@@ -58,7 +58,7 @@ def connector_list(request):
 @require_POST
 def connector_action(request,connector_id):
     m=_member(request);require_manager(m);c=get_object_or_404(Connector,pk=connector_id,workspace=m.workspace);action=request.POST.get("action")
-    if action=="disconnect": c.status="disconnected";c.credential_secret="";c.last_error=""
+    if action=="disconnect": c.status="disconnected";c.secret_reference="";c.last_error=""
     elif action=="test": c.last_checked=timezone.now();c.status="needs_credentials";c.last_error="Provider adapter credentials are not configured. No external request was made."
     elif action=="pause": c.status="paused"
     c.save();ConnectorEvent.objects.create(connector=c,actor=request.user,action=action,detail={"status":c.status});return redirect("connector_list")
@@ -77,3 +77,4 @@ def approval_action(request,approval_id):
     elif request.POST.get("action") in {"approve","reject"}: a.state="approved" if request.POST["action"]=="approve" else "rejected";a.review_reason=request.POST.get("reason","")[:1000];a.reviewed_at=timezone.now()
     if a.state=="approved" and a.workflow: a.workflow.state=Workflow.State.PUBLISHED;a.workflow.save(update_fields=["state"])
     a.save();return redirect("approval_inbox")
+
