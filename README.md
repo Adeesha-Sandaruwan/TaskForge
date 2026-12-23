@@ -72,3 +72,12 @@ Implementation cost starts from estimated implementation hours (12 base + 4 per 
 High-risk, confidential, and restricted-data processes are flagged for human oversight. Heuristic bottleneck signals can highlight manual entry, approval waits, recurring errors/exceptions, high recurring manual workload, multiple handoffs, and possible process overlap. Similarity warnings are only prompts for investigation.
 
 The process catalogue, editable map, revisions, documents, recommendations, decisions, and measured impact are implemented in this branch. Assessment currently uses rules and recorded process metrics; it does not call an external AI model. No workflow is executed or third-party business-system action is taken.
+# Workflow studio, connector registry and approvals
+
+The workflow studio is available at `/workspace/automation/` for signed-in workspace members. Owners and admins can create versioned JSON workflow drafts, simulate structural outcome paths, and request independent publication approval. Simulations do not execute connector calls.
+
+A workflow definition is a `steps` array. Supported step types are `trigger`, `action`, `condition`, `branch`, `loop`, `transform`, and `validate`. Connector registry entries describe provider type and requested permission labels. Provider credentials are deliberately excluded from workflow JSON and database fields; `secret_reference` is metadata only. OAuth adapters and live provider execution require separate provider-specific setup and are not enabled by this registry.
+
+Publication requests are workspace scoped, expire after the configured approval policy period, and cannot be approved by the requester. Workflow and workspace stop controls block resume through the UI. Review records preserve requester, approver, reason, and timestamps.
+
+Tests use SQLite and verify tenant isolation, safe simulation, and self-approval rejection.
