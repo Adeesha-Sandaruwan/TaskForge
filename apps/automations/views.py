@@ -9,7 +9,8 @@ from django.views.decorators.http import require_POST
 from apps.workspaces.models import AuditEvent, Membership
 from apps.workspaces.views import active_workspace, require_manager
 from .forms import ConnectorForm, WorkflowForm
-from .models import Approval, Connector, ConnectorEvent, Simulation, Workflow, WorkflowVersion`r`nfrom .policies import required_policy
+from .models import Approval, Connector, ConnectorEvent, Simulation, Workflow, WorkflowVersion
+from .policies import required_policy
 
 def _member(request):
     member=active_workspace(request)
@@ -77,5 +78,7 @@ def approval_action(request,approval_id):
     elif request.POST.get("action") in {"approve","reject"}: a.state="approved" if request.POST["action"]=="approve" else "rejected";a.review_reason=request.POST.get("reason","")[:1000];a.reviewed_at=timezone.now()
     if a.state=="approved" and a.workflow: a.workflow.state=Workflow.State.PUBLISHED;a.workflow.save(update_fields=["state"])
     a.save();return redirect("approval_inbox")
+
+
 
 
