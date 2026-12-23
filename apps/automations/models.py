@@ -15,6 +15,12 @@ class Workflow(models.Model):
 class WorkflowVersion(models.Model):
     workflow=models.ForeignKey(Workflow,on_delete=models.CASCADE,related_name="versions"); number=models.PositiveIntegerField(); definition=models.JSONField(); editor=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT); note=models.CharField(max_length=240,blank=True); created_at=models.DateTimeField(auto_now_add=True)
     class Meta: constraints=[models.UniqueConstraint(fields=["workflow","number"],name="unique_workflow_version")]; ordering=["-number"]
+class WorkflowTemplate(models.Model):
+    workspace=models.ForeignKey("workspaces.Workspace",null=True,blank=True,on_delete=models.CASCADE,related_name="workflow_templates")
+    name=models.CharField(max_length=140);description=models.TextField(blank=True);definition=models.JSONField(default=dict);is_public=models.BooleanField(default=False);created_by=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,on_delete=models.SET_NULL);created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: ordering=["name"]
+class ActionTemplate(models.Model):
+    workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="action_templates");name=models.CharField(max_length=120);connector_type=models.CharField(max_length=24);schema=models.JSONField(default=dict);created_by=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT);created_at=models.DateTimeField(auto_now_add=True)
 class Connector(models.Model):
     PROVIDERS=[(x,x.replace("_"," ").title()) for x in ["email","calendar","cloud_storage","spreadsheet","crm","helpdesk","accounting","project_tool","webhook","generic_api"]]
     workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="connectors"); provider=models.CharField(max_length=24,choices=PROVIDERS); name=models.CharField(max_length=120); status=models.CharField(max_length=16,default="disconnected"); permissions=models.JSONField(default=list); config=models.JSONField(default=dict,blank=True); secret_reference=models.CharField(max_length=180,blank=True,help_text="Reference to a server-side secret; never store provider tokens here."); last_checked=models.DateTimeField(null=True,blank=True); last_error=models.CharField(max_length=500,blank=True); created_by=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT); created_at=models.DateTimeField(auto_now_add=True)
