@@ -35,3 +35,13 @@ class EvaluatorTests(SimpleTestCase):
   self.assertEqual(evaluate(steps,{},"failure")["state"],"failed")
   self.assertEqual(evaluate(steps,{},"timeout")["logs"][0]["error"],"Simulated timeout")
   self.assertIn("warning",evaluate(steps,{},"unusual_input")["logs"][0])
+from .models import ExecutionJob
+
+class JobQueueTests(TestCase):
+ def setUp(self):
+  self.user=User.objects.create_user(email="queue@example.com",username="queue",password="safe-pass-239!");self.ws=Workspace.objects.create(name="Queue Co");Membership.objects.create(workspace=self.ws,user=self.user,role="owner");self.client.force_login(self.user);session=self.client.session;session["workspace_id"]=self.ws.pk;session.save()
+ def test_enqueued_job_is_idempotent_and_keeps_sample(self):
+  w=Workflow.objects.create(workspace=self.ws,name="Safe",owner=self.user,state="published",definition={"steps":[]})
+  data={"idempotency_key":"same-run","sample_payload":"{\"count\":4}"}
+  self.client.post(reverse("workflow_enqueue",args=[w.pk]),data);self.client.post(reverse("workflow_enqueue",args=[w.pk]),data)
+  self.assertEqual(ExecutionJob.objects.count(),1);self.assertEqual(ExecutionJob.objects.first().input_data,{"count":4})
