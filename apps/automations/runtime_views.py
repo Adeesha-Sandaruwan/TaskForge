@@ -1,4 +1,5 @@
 import hashlib
+import json
 from datetime import timedelta
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -13,7 +14,10 @@ from .models import ExecutionJob,Workflow
 def enqueue_job(request,workflow_id):
     m=active_workspace(request);require_manager(m);w=get_object_or_404(Workflow,pk=workflow_id,workspace=m.workspace)
     if w.state!="published" or w.emergency_stopped or m.workspace.automation_emergency_stopped: raise PermissionDenied("Workflow must be published and not stopped.")
-    raw=request.POST.get("sample_payload","{}")`r`n    try: payload=json.loads(raw)`r`n    except json.JSONDecodeError: raise PermissionDenied("Input must be valid JSON.")`r`n    key=request.POST.get("idempotency_key","").strip() or hashlib.sha256(f"{w.pk}:{request.user.pk}:{raw}".encode()).hexdigest()
+    raw=request.POST.get("sample_payload","{}")
+    try: payload=json.loads(raw)
+    except json.JSONDecodeError: raise PermissionDenied("Input must be valid JSON.")
+    key=request.POST.get("idempotency_key","").strip() or hashlib.sha256(f"{w.pk}:{request.user.pk}:{raw}".encode()).hexdigest()
     job,created=ExecutionJob.objects.get_or_create(idempotency_key=key,defaults={"workflow":w,"workspace":m.workspace,"input_data":payload,"requested_by":request.user,"run_at":timezone.now()+timedelta(seconds=3)})
     return redirect("workflow_detail",workflow_id=w.pk)
 @login_required
