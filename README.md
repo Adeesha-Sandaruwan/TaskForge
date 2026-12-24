@@ -81,3 +81,11 @@ A workflow definition is a `steps` array. Supported step types are `trigger`, `a
 Publication requests are workspace scoped, expire after the configured approval policy period, and cannot be approved by the requester. Workflow and workspace stop controls block resume through the UI. Review records preserve requester, approver, reason, and timestamps.
 
 Tests use SQLite and verify tenant isolation, safe simulation, and self-approval rejection.
+
+## Workflow runtime
+
+Workflow drafts have a simple visual step editor for triggers, actions, conditions, branches, loops, validation, and field transforms. Definitions remain versioned JSON so they can be reviewed and diffed. The evaluator supports sample data, condition checks, basic transforms, validation, and simulated failure and timeout cases. A simulation never performs an external action.
+
+Published workflows can enqueue durable, idempotent jobs. Run `python manage.py run_workflow_jobs` as a worker process to claim due jobs, evaluate internal workflow steps, record outputs, and retry raised runtime errors. The worker uses database row locks where supported. Use a process supervisor to keep it running. Scheduled jobs use the `run_at` field.
+
+The current worker is not a general-purpose integration executor. Action steps only modify the in-memory simulation payload. No provider API is called, and OAuth sandboxes are not wired. Loops currently inspect the collection and report item count; nested loop-body execution remains a future extension. Retry behavior covers raised errors, while explicit provider rate-limit/backoff policies require real provider adapters.
