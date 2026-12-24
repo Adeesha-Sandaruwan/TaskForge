@@ -18,7 +18,11 @@ def enqueue_job(request,workflow_id):
     try: payload=json.loads(raw)
     except json.JSONDecodeError: raise PermissionDenied("Input must be valid JSON.")
     key=request.POST.get("idempotency_key","").strip() or hashlib.sha256(f"{w.pk}:{request.user.pk}:{raw}".encode()).hexdigest()
-    run_at=timezone.now()+timedelta(seconds=3)`r`n    if request.POST.get("run_at"):`r`n        try: run_at=timezone.make_aware(datetime.fromisoformat(request.POST["run_at"]))`r`n        except ValueError: raise PermissionDenied("Choose a valid schedule time.")`r`n    job,created=ExecutionJob.objects.get_or_create(idempotency_key=key,defaults={"workflow":w,"workspace":m.workspace,"input_data":payload,"requested_by":request.user,"run_at":run_at})
+    run_at=timezone.now()+timedelta(seconds=3)
+    if request.POST.get("run_at"):
+        try: run_at=timezone.make_aware(datetime.fromisoformat(request.POST["run_at"]))
+        except ValueError: raise PermissionDenied("Choose a valid schedule time.")
+    job,created=ExecutionJob.objects.get_or_create(idempotency_key=key,defaults={"workflow":w,"workspace":m.workspace,"input_data":payload,"requested_by":request.user,"run_at":run_at})
     return redirect("workflow_detail",workflow_id=w.pk)
 @login_required
 @require_POST
