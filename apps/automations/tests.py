@@ -24,3 +24,24 @@ class AutomationTests(TestCase):
         connector=Connector.objects.create(workspace=other,provider="crm",name="Other",created_by=self.user)
         response=self.client.post(reverse("connector_action",args=[connector.pk]),{"action":"disconnect"})
         self.assertEqual(response.status_code,404)
+from django.test import SimpleTestCase
+from .engine import evaluate
+class EvaluatorTests(SimpleTestCase):
+ def test_transform_condition_and_branch(self):
+  result=evaluate([{"type":"transform","name":"Clean","source":"name","target":"clean_name","operation":"trim"},{"type":"condition","name":"Check","field":"approved","operator":"eq","value":True},{"type":"action","name":"Set","set":{"status":"ready"}}],{"name":" Ada ","approved":True})
+  self.assertEqual(result["output"]["clean_name"],"Ada");self.assertEqual(result["output"]["status"],"ready")
+ def test_failure_timeout_and_unusual_paths_are_reported(self):
+  steps=[{"type":"trigger","name":"Start"}]
+  self.assertEqual(evaluate(steps,{},"failure")["state"],"failed")
+  self.assertEqual(evaluate(steps,{},"timeout")["logs"][0]["error"],"Simulated timeout")
+  self.assertIn("warning",evaluate(steps,{},"unusual_input")["logs"][0])
+from .models import ExecutionJob
+
+class JobQueueTests(TestCase):
+ def setUp(self):
+  self.user=User.objects.create_user(email="queue@example.com",username="queue",password="safe-pass-239!");self.ws=Workspace.objects.create(name="Queue Co");Membership.objects.create(workspace=self.ws,user=self.user,role="owner");self.client.force_login(self.user);session=self.client.session;session["workspace_id"]=self.ws.pk;session.save()
+ def test_enqueued_job_is_idempotent_and_keeps_sample(self):
+  w=Workflow.objects.create(workspace=self.ws,name="Safe",owner=self.user,state="published",definition={"steps":[]})
+  data={"idempotency_key":"same-run","sample_payload":"{\"count\":4}"}
+  self.client.post(reverse("workflow_enqueue",args=[w.pk]),data);self.client.post(reverse("workflow_enqueue",args=[w.pk]),data)
+  self.assertEqual(ExecutionJob.objects.count(),1);self.assertEqual(ExecutionJob.objects.first().input_data,{"count":4})

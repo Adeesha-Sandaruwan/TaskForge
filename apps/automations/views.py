@@ -11,6 +11,8 @@ from apps.workspaces.views import active_workspace, require_manager
 from .forms import ConnectorForm, WorkflowForm
 from .models import Approval, Connector, ConnectorEvent, Simulation, Workflow, WorkflowVersion
 from .policies import required_policy
+from .engine import evaluate
+from .models import ExecutionJob
 
 def _member(request):
     member=active_workspace(request)
@@ -38,8 +40,10 @@ def workflow_detail(request,workflow_id):
         if action=="save" and form.is_valid():
             w=form.save(commit=False);w.definition={"steps":form.cleaned_data["definition_text"]};w.current_version+=1;w.state=Workflow.State.DRAFT;w.save();WorkflowVersion.objects.create(workflow=w,number=w.current_version,definition=w.definition,editor=request.user,note="Saved draft");AuditEvent.objects.create(workspace=m.workspace,actor=request.user,action="workflow.draft_saved",target=w.name);return redirect("workflow_detail",workflow_id=w.pk)
         if action=="simulate":
-            sample={k:v for k,v in request.POST.items() if k.startswith("sample_")};steps=w.definition.get("steps",[]);outcomes=["success","failure","timeout","unusual_input"]
-            result={"outcomes":outcomes,"steps":len(steps),"external_actions_executed":False,"note":"Structural simulation only; provider side effects are disabled."};Simulation.objects.create(workflow=w,actor=request.user,sample=sample,result=result);return render(request,"automations/detail.html",{"current":m,"workflow":w,"form":form,"simulations":w.simulations.all()[:5],"result":result})
+            raw=request.POST.get("sample_payload","{}")
+            try: sample=json.loads(raw)
+            except json.JSONDecodeError: sample={"_invalid_input":raw}
+            result=evaluate(w.definition.get("steps",[]),sample,request.POST.get("outcome","success"));Simulation.objects.create(workflow=w,actor=request.user,sample=sample,result=result);return render(request,"automations/detail.html",{"current":m,"workflow":w,"form":form,"simulations":w.simulations.all()[:5],"result":result})
         if action=="publish":
             policy=required_policy(w);approver=m.workspace.memberships.filter(role__in=["owner","admin"]).exclude(user=request.user).values_list("user_id",flat=True).first();Approval.objects.create(workspace=m.workspace,workflow=w,requester=request.user,approver=approver,reason="Workflow publish request",expires_at=timezone.now()+timedelta(hours=policy.expiry_hours if policy else 72));w.state=Workflow.State.PENDING;w.save(update_fields=["state"]);messages.success(request,"Sent for independent approval.");return redirect("workflow_detail",workflow_id=w.pk)
         if action in {"pause","resume","stop"}:
@@ -78,6 +82,7 @@ def approval_action(request,approval_id):
     elif request.POST.get("action") in {"approve","reject"}: a.state="approved" if request.POST["action"]=="approve" else "rejected";a.review_reason=request.POST.get("reason","")[:1000];a.reviewed_at=timezone.now()
     if a.state=="approved" and a.workflow: a.workflow.state=Workflow.State.PUBLISHED;a.workflow.save(update_fields=["state"])
     a.save();return redirect("approval_inbox")
+
 
 
 

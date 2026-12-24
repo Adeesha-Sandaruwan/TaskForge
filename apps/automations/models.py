@@ -34,3 +34,24 @@ class ApprovalPolicy(models.Model):
 class Simulation(models.Model):
     workflow=models.ForeignKey(Workflow,on_delete=models.CASCADE,related_name="simulations"); actor=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT); sample=models.JSONField(default=dict); result=models.JSONField(default=dict); created_at=models.DateTimeField(auto_now_add=True)
 
+from django.db import models
+from django.conf import settings
+from django.utils import timezone
+from .models import Workflow
+
+class ExecutionJob(models.Model):
+    STATES=[("queued","Queued"),("running","Running"),("retrying","Retrying"),("succeeded","Succeeded"),("failed","Failed"),("cancelled","Cancelled"),("paused","Paused")]
+    workflow=models.ForeignKey(Workflow,on_delete=models.CASCADE,related_name="jobs")
+    workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="workflow_jobs")
+    idempotency_key=models.CharField(max_length=100,unique=True)
+    input_data=models.JSONField(default=dict)
+    output_data=models.JSONField(default=dict)
+    state=models.CharField(max_length=16,choices=STATES,default="queued")
+    attempts=models.PositiveSmallIntegerField(default=0)
+    max_attempts=models.PositiveSmallIntegerField(default=3)
+    run_at=models.DateTimeField(default=timezone.now)
+    started_at=models.DateTimeField(null=True,blank=True)
+    finished_at=models.DateTimeField(null=True,blank=True)
+    error=models.TextField(blank=True)
+    requested_by=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT)
+    created_at=models.DateTimeField(auto_now_add=True)
