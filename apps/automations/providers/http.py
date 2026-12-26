@@ -28,6 +28,13 @@ def save_tokens(connector, tokens):
     expires=timezone.now()+timedelta(seconds=max(0,int(tokens.get("expires_in",3600))-60))
     ProviderCredential.objects.update_or_create(connector=connector,defaults={"ciphertext":seal(tokens),"expires_at":expires})
 
+def token_request(vendor, spec, fields):
+    client,secret=client_credentials(vendor)
+    if vendor=="xero": return request("POST",spec.token,data=fields,auth=(client,secret))
+    body={**fields,"client_id":client,"client_secret":secret}
+    if vendor=="jira": return request("POST",spec.token,json=body)
+    return request("POST",spec.token,data=body)
+
 def access_token(connector):
     with transaction.atomic():
         try: cred=ProviderCredential.objects.select_for_update().get(connector=connector)
@@ -36,5 +43,5 @@ def access_token(connector):
         if cred.expires_at and cred.expires_at > timezone.now(): return tokens["access_token"]
         vendor,spec=spec_for(connector); client,secret=client_credentials(vendor)
         if not tokens.get("refresh_token"): raise ProviderError("Reconnect this provider to renew access.")
-        fresh=request("POST",spec.token,data={"grant_type":"refresh_token","refresh_token":tokens["refresh_token"],"client_id":client,"client_secret":secret})
+        fresh=token_request(vendor,spec,{"grant_type":"refresh_token","refresh_token":tokens["refresh_token"]})
         tokens.update(fresh);save_tokens(connector,tokens);return tokens["access_token"]
