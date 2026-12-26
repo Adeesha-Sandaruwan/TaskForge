@@ -13,6 +13,8 @@ from .models import Approval, Connector, ConnectorEvent, Simulation, Workflow, W
 from .policies import required_policy
 from .engine import evaluate
 from .models import ExecutionJob
+from .connector_forms import ConnectionForm
+from .providers.catalog import SPECS
 
 def _member(request):
     member=active_workspace(request)
@@ -54,19 +56,29 @@ def workflow_detail(request,workflow_id):
 
 @login_required
 def connector_list(request):
-    m=_member(request);form=ConnectorForm(request.POST or None)
+    m=_member(request);form=ConnectionForm(request.POST or None)
     if request.method=="POST":
         require_manager(m)
         if form.is_valid():
-            c=form.save(commit=False);c.workspace=m.workspace;c.created_by=request.user;c.permissions=form.cleaned_data["permissions"];c.save();ConnectorEvent.objects.create(connector=c,actor=request.user,action="created",detail={"permissions":c.permissions});return redirect("connector_list")
+            data=form.cleaned_data;vendor=data["vendor"];spec=SPECS.get(vendor)
+            c=Connector.objects.create(workspace=m.workspace,name=data["name"],created_by=request.user,provider=spec.category if spec else "generic_api",permissions=list(spec.scopes) if spec else [],config={k:v for k,v in data.items() if k in {"vendor","tenant","spreadsheet_id","alias"} and v},status="disconnected")
+            ConnectorEvent.objects.create(connector=c,actor=request.user,action="created");return redirect("connector_list")
     return render(request,"automations/connectors.html",{"current":m,"form":form,"connectors":Connector.objects.filter(workspace=m.workspace)})
 
 @login_required
 @require_POST
 def connector_action(request,connector_id):
     m=_member(request);require_manager(m);c=get_object_or_404(Connector,pk=connector_id,workspace=m.workspace);action=request.POST.get("action")
-    if action=="disconnect": c.status="disconnected";c.secret_reference="";c.last_error=""
-    elif action=="test": c.last_checked=timezone.now();c.status="needs_credentials";c.last_error="Provider adapter credentials are not configured. No external request was made."
+    if action=="disconnect":
+        from .models import ProviderCredential
+        ProviderCredential.objects.filter(connector=c).delete();c.status="disconnected";c.secret_reference="";c.last_error=""
+    elif action=="test":
+        from .providers import execute_action
+        old=c.status;c.status="connected";c.save(update_fields=["status"])
+        try:
+            execute_action(m.workspace.pk,{"connector_id":c.pk,"operation":"health","input":c.config});c.last_error=""
+        except (ValueError,RuntimeError) as exc: c.status="disconnected";c.last_error=str(exc)[:500]
+        c.last_checked=timezone.now()
     elif action=="pause": c.status="paused"
     c.save();ConnectorEvent.objects.create(connector=c,actor=request.user,action=action,detail={"status":c.status});return redirect("connector_list")
 
