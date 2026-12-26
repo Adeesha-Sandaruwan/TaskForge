@@ -3,6 +3,7 @@ import json
 from copy import deepcopy
 from datetime import timedelta,datetime
 from django.contrib.auth.decorators import login_required
+from django.core import signing
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404,redirect,render
 from django.utils import timezone
@@ -15,9 +16,11 @@ from .models import ExecutionJob,Workflow
 def enqueue_job(request,workflow_id):
     m=active_workspace(request);require_manager(m);w=get_object_or_404(Workflow,pk=workflow_id,workspace=m.workspace)
     if w.state!="published" or w.emergency_stopped or m.workspace.automation_emergency_stopped: raise PermissionDenied("Workflow must be published and not stopped.")
-    raw=request.POST.get("sample_payload","{}")
-    try: payload=json.loads(raw)
-    except json.JSONDecodeError: raise PermissionDenied("Input must be valid JSON.")
+    try: preview=signing.loads(request.POST.get("preview_token",""),salt="workflow-preview",max_age=900)
+    except signing.BadSignature: raise PermissionDenied("Preview this run again before queueing it.")
+    if preview.get("workflow")!=w.pk or preview.get("version")!=w.current_version or preview.get("user")!=request.user.pk or preview.get("workspace")!=m.workspace.pk:
+        raise PermissionDenied("The preview no longer matches this workflow.")
+    payload=preview["input"];raw=json.dumps(payload,sort_keys=True)
     supplied=request.POST.get("idempotency_key","").strip() or raw
     key=hashlib.sha256(f"{m.workspace.pk}:{w.pk}:{supplied}".encode()).hexdigest()
     run_at=timezone.now()+timedelta(seconds=3)
@@ -31,11 +34,19 @@ def enqueue_job(request,workflow_id):
 @login_required
 @require_POST
 def preview_job(request,workflow_id):
-    m=active_workspace(request);w=get_object_or_404(Workflow,pk=workflow_id,workspace=m.workspace)
+    m=active_workspace(request);require_manager(m);w=get_object_or_404(Workflow,pk=workflow_id,workspace=m.workspace)
     import json
     try:data=json.loads(request.POST.get("sample_payload","{}"))
     except json.JSONDecodeError:data={"_invalid":True}
-    result=evaluate(w.definition.get("steps",[]),data)
-    return render(request,"automations/detail.html",{"current":m,"workflow":w,"form":None,"result":result,"preview_only":True,"simulations":w.simulations.all()[:5]})
+    try: result=evaluate(w.definition.get("steps",[]),data)
+    except ValueError as exc: raise PermissionDenied(str(exc))
+    from .providers import validate_action
+    from .models import Connector
+    for change in result["changes"]:
+        c=get_object_or_404(Connector,pk=change.get("connector_id"),workspace=m.workspace,status="connected")
+        try: validate_action(c,change["operation"],change["input"])
+        except ValueError as exc: raise PermissionDenied(str(exc))
+    token=signing.dumps({"workflow":w.pk,"version":w.current_version,"workspace":m.workspace.pk,"user":request.user.pk,"input":data},salt="workflow-preview")
+    return render(request,"automations/preview.html",{"current":m,"workflow":w,"result":result,"preview_token":token})
 
 
