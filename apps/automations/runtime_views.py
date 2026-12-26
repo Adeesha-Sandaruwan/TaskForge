@@ -49,4 +49,21 @@ def preview_job(request,workflow_id):
     token=signing.dumps({"workflow":w.pk,"version":w.current_version,"workspace":m.workspace.pk,"user":request.user.pk,"input":data},salt="workflow-preview")
     return render(request,"automations/preview.html",{"current":m,"workflow":w,"result":result,"preview_token":token})
 
+@login_required
+@require_POST
+def control_job(request,job_id):
+    from django.db import transaction
+    m=active_workspace(request);require_manager(m)
+    with transaction.atomic():
+        job=get_object_or_404(ExecutionJob.objects.select_for_update(),pk=job_id,workspace=m.workspace)
+        action=request.POST.get("action")
+        if action=="pause" and job.state in {"queued","retrying","running"}: job.state="paused"
+        elif action=="cancel" and job.state in {"queued","retrying","running","paused"}: job.state="cancelled"
+        elif action=="resume" and job.state=="paused":
+            if job.receipts.filter(state="started").exists(): raise PermissionDenied("Check the provider outcome before resuming.")
+            job.state="queued";job.run_at=timezone.now()
+        else: raise PermissionDenied("This action is not available for this job.")
+        job.lease_token="";job.lease_until=None;job.save()
+    return redirect("workflow_detail",workflow_id=job.workflow_id)
+
 
