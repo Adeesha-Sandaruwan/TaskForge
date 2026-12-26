@@ -1,5 +1,6 @@
 import hashlib
 import json
+from copy import deepcopy
 from datetime import timedelta,datetime
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -17,12 +18,15 @@ def enqueue_job(request,workflow_id):
     raw=request.POST.get("sample_payload","{}")
     try: payload=json.loads(raw)
     except json.JSONDecodeError: raise PermissionDenied("Input must be valid JSON.")
-    key=request.POST.get("idempotency_key","").strip() or hashlib.sha256(f"{w.pk}:{request.user.pk}:{raw}".encode()).hexdigest()
+    supplied=request.POST.get("idempotency_key","").strip() or raw
+    key=hashlib.sha256(f"{m.workspace.pk}:{w.pk}:{supplied}".encode()).hexdigest()
     run_at=timezone.now()+timedelta(seconds=3)
     if request.POST.get("run_at"):
         try: run_at=timezone.make_aware(datetime.fromisoformat(request.POST["run_at"]))
         except ValueError: raise PermissionDenied("Choose a valid schedule time.")
-    job,created=ExecutionJob.objects.get_or_create(idempotency_key=key,defaults={"workflow":w,"workspace":m.workspace,"input_data":payload,"requested_by":request.user,"run_at":run_at})
+    if not isinstance(payload,dict): raise PermissionDenied("Input must be a JSON object.")
+    job,created=ExecutionJob.objects.get_or_create(idempotency_key=key,defaults={"workflow":w,"workspace":m.workspace,"input_data":payload,"requested_by":request.user,"run_at":run_at,"version_number":w.current_version,"definition_snapshot":deepcopy(w.definition)})
+    if not created and job.input_data != payload: raise PermissionDenied("This run key was already used with different input.")
     return redirect("workflow_detail",workflow_id=w.pk)
 @login_required
 @require_POST
