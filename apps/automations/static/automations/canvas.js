@@ -17,6 +17,10 @@
    const section=el('section');section.className='canvas-list';if(title)section.append(el('h3',title));parent.append(section);
    list.forEach((step,i)=>{
      const card=el('article');card.className='canvas-node';card.append(el('strong',`${i+1}. ${types[step.type]||step.type}`));
+     const handle=el('span','Drag to reorder');handle.draggable=true;handle.className='drag-handle';
+     handle.ondragstart=e=>{e.dataTransfer.setData('text/plain',String(i));section._dragList=list};
+     card.ondragover=e=>{if(section._dragList===list)e.preventDefault()};
+     card.ondrop=e=>{e.preventDefault();const from=Number(e.dataTransfer.getData('text/plain'));if(section._dragList===list&&Number.isInteger(from)&&from>=0&&from<list.length){list.splice(i,0,list.splice(from,1)[0]);save();draw()}};card.append(handle);
      field(card,'Step name',step.name,v=>step.name=v);
      const controls=el('div');controls.className='head-actions';
      controls.append(button('Move up',()=>{if(i){[list[i-1],list[i]]=[list[i],list[i-1]];save();draw()}}),button('Move down',()=>{if(i<list.length-1){[list[i+1],list[i]]=[list[i],list[i+1]];save();draw()}}),button('Remove',()=>{list.splice(i,1);save();draw()}));card.append(controls);
