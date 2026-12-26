@@ -23,7 +23,7 @@ def google(vendor, token, operation, data):
             raw=base64.urlsafe_b64encode(msg.as_bytes()).decode();return request("POST",base+"/messages/send",headers=headers,json={"raw":raw})
     if vendor=="google_calendar":
         base="https://www.googleapis.com/calendar/v3"
-        if operation=="health": return request("GET",base+"/users/me/calendarList",headers=headers,params={"maxResults":1})
+        if operation=="health": return request("GET",base+"/calendars/primary/events",headers=headers,params={"maxResults":1})
         if operation=="calendar.create": return request("POST",base+"/calendars/"+segment(data.get("calendar_id","primary"))+"/events",headers=headers,json=data["event"])
         if operation=="calendar.availability": return request("POST",base+"/freeBusy",headers=headers,json={"timeMin":data["start"],"timeMax":data["end"],"items":[{"id":x} for x in data.get("calendar_ids",["primary"])]})
     if vendor=="google_sheets":

@@ -42,3 +42,16 @@ class LeaseTests(TestCase):
     def test_unknown_provider_operation_is_rejected(self):
         c=Connector.objects.create(workspace=self.ws,created_by=self.user,name="CRM",provider="crm",config={"vendor":"hubspot"})
         with self.assertRaises(ValueError): validate_action(c,"delete.everything",{})
+
+    def test_unreviewed_run_is_rejected(self):
+        from django.urls import reverse
+        self.client.force_login(self.user)
+        session=self.client.session;session["workspace_id"]=self.ws.pk;session.save()
+        response=self.client.post(reverse("workflow_enqueue",args=[self.workflow.pk]),{"preview_token":"invalid"})
+        self.assertEqual(response.status_code,403);self.assertFalse(ExecutionJob.objects.exists())
+
+    @patch("apps.automations.providers.execute_action")
+    def test_worker_rejects_action_outside_reviewed_plan(self, execute):
+        job=ExecutionJob.objects.create(workflow=self.workflow,workspace=self.ws,requested_by=self.user,idempotency_key="unreviewed",definition_snapshot={"steps":[{"type":"action","connector_id":1,"operation":"email.send","input":{"to":"example@example.com"}}]})
+        run_job(claim_job());job.refresh_from_db()
+        self.assertEqual(job.state,"failed");execute.assert_not_called()

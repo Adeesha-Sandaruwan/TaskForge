@@ -41,6 +41,7 @@ def evaluate(steps, payload, outcome="success", executor=None):
             step = items[index]; key = f"{prefix}{index}"; kind = step.get("type")
             record = {"key": key, "step": step.get("name", key), "type": kind, "status": "success"}
             logs.append(record)
+            if len(logs)==1 and outcome=="unusual_input": record["warning"]="Unusual input scenario. Check required fields and exception paths."
             if len(logs) == 1 and outcome in {"failure", "timeout"}: raise RuntimeError(f"Simulated {outcome}")
             if kind == "validate":
                 if get_path(data, step.get("field")) in (None, ""): raise ValueError(step.get("message", "Required field is missing."))
@@ -75,7 +76,9 @@ def evaluate(steps, payload, outcome="success", executor=None):
                 if step.get("operation"):
                     change = {"key": key, "connector_id": step.get("connector_id"), "operation": step["operation"], "input": resolve(step.get("input", {}), data)}
                     changes.append(change)
-                    if executor: record["result"] = executor(change)
+                    result = executor(change) if executor else step.get("sample_output", {})
+                    if executor: record["result"] = result
+                    if step.get("output"): put_path(data,step["output"],result)
                 else:
                     for field, value in resolve(step.get("set", {}), data).items(): put_path(data, field, value)
             elif kind == "filter":
@@ -92,4 +95,5 @@ def evaluate(steps, payload, outcome="success", executor=None):
         state = "failed"
         if not logs: logs.append({"step": "Input", "status": "failed"})
         logs[-1].update(status="failed", error=str(exc))
+        if getattr(exc,"retry_after",None): logs[-1]["retry_after"]=exc.retry_after
     return {"logs": logs, "output": data, "changes": changes, "state": state, "external_actions_executed": bool(executor and changes)}

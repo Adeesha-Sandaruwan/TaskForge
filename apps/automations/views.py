@@ -71,12 +71,19 @@ def connector_action(request,connector_id):
     m=_member(request);require_manager(m);c=get_object_or_404(Connector,pk=connector_id,workspace=m.workspace);action=request.POST.get("action")
     if action=="disconnect":
         from .models import ProviderCredential
+        from .providers.http import revoke_tokens
+        if c.provider!="generic_api":
+            try:
+                if not revoke_tokens(c): messages.warning(request,"Connection removed locally. Revoke access in the provider account if needed.")
+            except (ValueError,RuntimeError): messages.warning(request,"Local access was removed. Revoke access in the provider account because remote revocation failed.")
         ProviderCredential.objects.filter(connector=c).delete();c.status="disconnected";c.secret_reference="";c.last_error=""
     elif action=="test":
         from .providers import execute_action
         old=c.status;c.status="connected";c.save(update_fields=["status"])
         try:
-            execute_action(m.workspace.pk,{"connector_id":c.pk,"operation":"health","input":c.config});c.last_error=""
+            result=execute_action(m.workspace.pk,{"connector_id":c.pk,"operation":"health","input":c.config});c.last_error=""
+            if c.config.get("vendor") in {"xero","jira"}: messages.info(request,f"Authorized organisations or sites: {result}")
+            else: messages.success(request,"Connection check passed.")
         except (ValueError,RuntimeError) as exc: c.status="disconnected";c.last_error=str(exc)[:500]
         c.last_checked=timezone.now()
     elif action=="pause": c.status="paused"

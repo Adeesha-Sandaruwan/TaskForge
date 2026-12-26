@@ -23,15 +23,23 @@ def claim_job():
 
 def run_job(job):
     from .providers import execute_action
+    from .providers.http import ProviderError
     def dispatch(change):
+        if change not in job.planned_changes:
+            raise RuntimeError("Action differs from the reviewed preview. Preview the run again.")
         current=ExecutionJob.objects.select_related("workflow","workspace").get(pk=job.pk)
         if current.state!="running" or current.lease_token!=job.lease_token or current.workflow.state!="published" or current.workflow.emergency_stopped or current.workspace.automation_emergency_stopped:
             raise RuntimeError("Execution stopped.")
+        ExecutionJob.objects.filter(pk=job.pk,lease_token=job.lease_token,state="running").update(lease_until=timezone.now()+timedelta(minutes=10))
         receipt,created=StepReceipt.objects.get_or_create(job=job,step_key=change["key"])
         if not created:
             if receipt.state=="done": return receipt.result
             raise UncertainAction("Previous action outcome is unknown. Check the provider before restarting.")
         try: result=execute_action(job.workspace_id,change,job.pk)
+        except ProviderError as exc:
+            if exc.retry_after:
+                receipt.delete();raise
+            raise UncertainAction("Provider outcome is uncertain. Check the connection before restarting.") from exc
         except Exception as exc: raise UncertainAction("Provider outcome is uncertain. Check the connection before restarting.") from exc
         receipt.state="done";receipt.result=result;receipt.save(update_fields=["state","result"]);return result
     result=evaluate(job.definition_snapshot.get("steps",[]),job.input_data,executor=dispatch)
@@ -39,5 +47,8 @@ def run_job(job):
         current=ExecutionJob.objects.select_for_update().get(pk=job.pk)
         if current.lease_token!=job.lease_token or current.state!="running": return
         current.output_data=result;current.state="succeeded" if result["state"]=="succeeded" else "failed"
+        delay=next((x["retry_after"] for x in reversed(result["logs"]) if x.get("retry_after")),None)
+        if delay and current.attempts<current.max_attempts:
+            current.state="retrying";current.run_at=timezone.now()+timedelta(seconds=min(3600,delay*current.attempts))
         current.error="" if current.state=="succeeded" else next((x.get("error", "Workflow failed.") for x in reversed(result["logs"]) if x.get("status")=="failed"),"Workflow failed.")
-        current.finished_at=timezone.now();current.lease_token="";current.lease_until=None;current.save()
+        current.finished_at=None if current.state=="retrying" else timezone.now();current.lease_token="";current.lease_until=None;current.save()

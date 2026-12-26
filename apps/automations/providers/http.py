@@ -35,6 +35,17 @@ def token_request(vendor, spec, fields):
     if vendor=="jira": return request("POST",spec.token,json=body)
     return request("POST",spec.token,data=body)
 
+def revoke_tokens(connector):
+    vendor,_=spec_for(connector)
+    try: tokens=unseal(ProviderCredential.objects.get(connector=connector).ciphertext)
+    except ProviderCredential.DoesNotExist: return True
+    if vendor in {"gmail","google_calendar","google_sheets"}:
+        request("POST","https://oauth2.googleapis.com/revoke",data={"token":tokens.get("refresh_token") or tokens["access_token"]});return True
+    if vendor=="xero":
+        client,secret=client_credentials(vendor)
+        request("POST","https://identity.xero.com/connect/revocation",data={"token":tokens.get("refresh_token") or tokens["access_token"]},auth=(client,secret));return True
+    return False
+
 def access_token(connector):
     with transaction.atomic():
         try: cred=ProviderCredential.objects.select_for_update().get(connector=connector)

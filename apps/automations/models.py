@@ -41,6 +41,7 @@ from django.utils import timezone
 from .models import Workflow
 
 class ExecutionJob(models.Model):
+    planned_changes=models.JSONField(default=list)
     version_number=models.PositiveIntegerField(default=0)
     definition_snapshot=models.JSONField(default=dict)
     lease_until=models.DateTimeField(null=True,blank=True)

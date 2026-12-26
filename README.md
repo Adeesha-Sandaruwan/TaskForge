@@ -89,3 +89,17 @@ Workflow drafts have a simple visual step editor for triggers, actions, conditio
 Published workflows can enqueue durable, idempotent jobs. Run `python manage.py run_workflow_jobs` as a worker process to claim due jobs, evaluate internal workflow steps, record outputs, and retry raised runtime errors. The worker uses database row locks where supported. Use a process supervisor to keep it running. Scheduled jobs use the `run_at` field.
 
 The current worker is not a general-purpose integration executor. Action steps only modify the in-memory simulation payload. No provider API is called, and OAuth sandboxes are not wired. Loops currently inspect the collection and report item count; nested loop-body execution remains a future extension. Retry behavior covers raised errors, while explicit provider rate-limit/backoff policies require real provider adapters.
+
+## Connecting business systems
+
+Open **Automations → Connections** as a workspace owner or admin. Add a provider, configure its OAuth app on the server, then choose **Connect account** and **Test connection**. The callback path is `/workspace/automation/connectors/oauth/callback/`. Register its full HTTPS URL with each provider. Google sign-in credentials are separate from connector credentials.
+
+Set `CONNECTOR_ENCRYPTION_KEY` to a Fernet key and keep it in your secret manager. Generate one with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Configure `CONNECTOR_GMAIL_CLIENT_ID` and `CONNECTOR_GMAIL_CLIENT_SECRET` for Gmail. Use the same naming pattern with `GOOGLE_CALENDAR`, `GOOGLE_SHEETS`, `HUBSPOT`, `ZENDESK`, `XERO`, and `JIRA`. Register the requested scopes shown in the connection screen with each provider. Google restricted scopes may require verification before public deployment.
+
+For Zendesk enter the subdomain. For Xero and Jira enter an authorised organisation or site ID. Test the connection to see available IDs. For Sheets enter a spreadsheet ID. Use separate test accounts or provider sandboxes where available. Live API calls require real provider consent and have not been verified against your accounts.
+
+For approved APIs, set `CONNECTOR_API_ALLOWLIST` to a server-managed JSON object. Each named entry needs an HTTPS `origin`, a `health_path`, an optional `token_env` naming a server secret, and a `routes` object mapping operation names to fixed `method` and `path` values. Redirects are disabled. Never put credentials in workflow inputs.
+
+In the workflow canvas, select a connection ID and operation, then map input fields using `{{field.path}}`. Set an output field and sample provider result if later steps use the response. Preview the run and confirm the listed actions. The worker rejects actions that differ from the reviewed preview. Provider results that cannot be predicted may require a new preview. Run `python manage.py run_workflow_jobs` under a process supervisor on PostgreSQL. A rate-limited action is retried with delay. An uncertain provider outcome requires checking the provider before starting another run. Pausing or cancelling cannot undo a request already sent.
+
+Disconnect removes local credentials. Google and Xero also receive a revocation request. For other providers, revoke the app in the provider account when necessary. Review connector events and job step logs for outcomes. Apply migrations before starting workers.

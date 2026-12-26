@@ -18,7 +18,7 @@ def enqueue_job(request,workflow_id):
     if w.state!="published" or w.emergency_stopped or m.workspace.automation_emergency_stopped: raise PermissionDenied("Workflow must be published and not stopped.")
     try: preview=signing.loads(request.POST.get("preview_token",""),salt="workflow-preview",max_age=900)
     except signing.BadSignature: raise PermissionDenied("Preview this run again before queueing it.")
-    if preview.get("workflow")!=w.pk or preview.get("version")!=w.current_version or preview.get("user")!=request.user.pk or preview.get("workspace")!=m.workspace.pk:
+    if not preview.get("valid") or preview.get("workflow")!=w.pk or preview.get("version")!=w.current_version or preview.get("user")!=request.user.pk or preview.get("workspace")!=m.workspace.pk:
         raise PermissionDenied("The preview no longer matches this workflow.")
     payload=preview["input"];raw=json.dumps(payload,sort_keys=True)
     supplied=request.POST.get("idempotency_key","").strip() or raw
@@ -28,7 +28,7 @@ def enqueue_job(request,workflow_id):
         try: run_at=timezone.make_aware(datetime.fromisoformat(request.POST["run_at"]))
         except ValueError: raise PermissionDenied("Choose a valid schedule time.")
     if not isinstance(payload,dict): raise PermissionDenied("Input must be a JSON object.")
-    job,created=ExecutionJob.objects.get_or_create(idempotency_key=key,defaults={"workflow":w,"workspace":m.workspace,"input_data":payload,"requested_by":request.user,"run_at":run_at,"version_number":w.current_version,"definition_snapshot":deepcopy(w.definition)})
+    job,created=ExecutionJob.objects.get_or_create(idempotency_key=key,defaults={"workflow":w,"workspace":m.workspace,"input_data":payload,"requested_by":request.user,"run_at":run_at,"version_number":w.current_version,"definition_snapshot":deepcopy(w.definition),"planned_changes":preview.get("changes",[])})
     if not created and job.input_data != payload: raise PermissionDenied("This run key was already used with different input.")
     return redirect("workflow_detail",workflow_id=w.pk)
 @login_required
@@ -46,7 +46,7 @@ def preview_job(request,workflow_id):
         c=get_object_or_404(Connector,pk=change.get("connector_id"),workspace=m.workspace,status="connected")
         try: validate_action(c,change["operation"],change["input"])
         except ValueError as exc: raise PermissionDenied(str(exc))
-    token=signing.dumps({"workflow":w.pk,"version":w.current_version,"workspace":m.workspace.pk,"user":request.user.pk,"input":data},salt="workflow-preview")
+    token=signing.dumps({"workflow":w.pk,"version":w.current_version,"workspace":m.workspace.pk,"user":request.user.pk,"input":data,"changes":result["changes"],"valid":result["state"]=="succeeded"},salt="workflow-preview")
     return render(request,"automations/preview.html",{"current":m,"workflow":w,"result":result,"preview_token":token})
 
 @login_required
