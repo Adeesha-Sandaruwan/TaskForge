@@ -27,6 +27,7 @@ class Connector(models.Model):
 class ConnectorEvent(models.Model):
     connector=models.ForeignKey(Connector,on_delete=models.CASCADE,related_name="events"); actor=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,on_delete=models.SET_NULL); action=models.CharField(max_length=40); detail=models.JSONField(default=dict); created_at=models.DateTimeField(auto_now_add=True)
 class Approval(models.Model):
+    version_number=models.PositiveIntegerField(null=True,blank=True)
     STATES=[("pending","Pending"),("approved","Approved"),("rejected","Rejected"),("expired","Expired"),("cancelled","Cancelled")]
     workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="automation_approvals"); workflow=models.ForeignKey(Workflow,null=True,blank=True,on_delete=models.CASCADE,related_name="approvals"); requester=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,related_name="approval_requests"); approver=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.PROTECT,related_name="approvals_to_review"); backup_approver=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.PROTECT,related_name="backup_approvals"); state=models.CharField(max_length=12,choices=STATES,default="pending"); reason=models.TextField(blank=True); review_reason=models.TextField(blank=True); expires_at=models.DateTimeField(null=True,blank=True); reviewed_at=models.DateTimeField(null=True,blank=True); created_at=models.DateTimeField(auto_now_add=True); amount=models.DecimalField(max_digits=12,decimal_places=2,null=True,blank=True)
 class ApprovalPolicy(models.Model):
@@ -40,6 +41,11 @@ from django.utils import timezone
 from .models import Workflow
 
 class ExecutionJob(models.Model):
+    planned_changes=models.JSONField(default=list)
+    version_number=models.PositiveIntegerField(default=0)
+    definition_snapshot=models.JSONField(default=dict)
+    lease_until=models.DateTimeField(null=True,blank=True)
+    lease_token=models.CharField(max_length=64,blank=True)
     STATES=[("queued","Queued"),("running","Running"),("retrying","Retrying"),("succeeded","Succeeded"),("failed","Failed"),("cancelled","Cancelled"),("paused","Paused")]
     workflow=models.ForeignKey(Workflow,on_delete=models.CASCADE,related_name="jobs")
     workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="workflow_jobs")
@@ -55,3 +61,18 @@ class ExecutionJob(models.Model):
     error=models.TextField(blank=True)
     requested_by=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT)
     created_at=models.DateTimeField(auto_now_add=True)
+
+class StepReceipt(models.Model):
+    job=models.ForeignKey(ExecutionJob,on_delete=models.CASCADE,related_name="receipts")
+    step_key=models.CharField(max_length=200)
+    state=models.CharField(max_length=16,default="started")
+    result=models.JSONField(default=dict)
+    created_at=models.DateTimeField(auto_now_add=True)
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=["job","step_key"],name="unique_job_step_receipt")]
+
+class ProviderCredential(models.Model):
+    connector=models.OneToOneField(Connector,on_delete=models.CASCADE,related_name="credential")
+    ciphertext=models.TextField()
+    expires_at=models.DateTimeField(null=True,blank=True)
+    updated_at=models.DateTimeField(auto_now=True)

@@ -9,9 +9,17 @@ class WorkflowForm(forms.ModelForm):
         try: data=json.loads(self.cleaned_data["definition_text"])
         except json.JSONDecodeError as exc: raise forms.ValidationError(f"Invalid JSON at line {exc.lineno}.")
         if not isinstance(data,list) or len(data)>100: raise forms.ValidationError("Use a list with at most 100 workflow steps.")
-        for item in data:
-            if not isinstance(item,dict) or item.get("type") not in {"trigger","action","condition","branch","loop","transform","validate"} or not item.get("name"):
-                raise forms.ValidationError("Each step needs a supported type and a name.")
+        count=0
+        def check(items,depth=0):
+            nonlocal count
+            if not isinstance(items,list) or depth>5: raise forms.ValidationError("Paths must be lists, up to five levels deep.")
+            for item in items:
+                count+=1
+                if count>100 or not isinstance(item,dict) or item.get("type") not in {"trigger","action","condition","branch","loop","transform","validate","filter"} or not item.get("name"):
+                    raise forms.ValidationError("Each step needs a supported type and a name. Use at most 100 steps.")
+                for key in ("then","else","body"):
+                    if key in item: check(item[key],depth+1)
+        check(data)
         return data
 class ConnectorForm(forms.ModelForm):
     class Meta: model=Connector; fields=["provider","name","permissions"]
