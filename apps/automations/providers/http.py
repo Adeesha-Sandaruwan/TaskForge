@@ -1,0 +1,40 @@
+from datetime import timedelta
+import requests
+from django.db import transaction
+from django.utils import timezone
+from .catalog import client_credentials, spec_for
+from ..models import ProviderCredential
+from ..secrets import seal, unseal
+
+class ProviderError(RuntimeError):
+    def __init__(self, message, retry_after=None):
+        super().__init__(message); self.retry_after=retry_after
+
+def request(method, url, **kwargs):
+    try: response=requests.request(method,url,timeout=(5,25),allow_redirects=False,**kwargs)
+    except requests.RequestException as exc: raise ProviderError("Provider connection failed. Check the connection and try again.") from exc
+    if response.status_code == 429:
+        try: delay=max(1,min(3600,int(response.headers.get("Retry-After",60))))
+        except ValueError: delay=60
+        raise ProviderError("Provider rate limit reached.",delay)
+    if response.status_code >= 300:
+        message={401:"Provider sign-in has expired.",403:"Provider permission was denied.",404:"Provider record was not found."}.get(response.status_code,f"Provider returned HTTP {response.status_code}.")
+        raise ProviderError(message)
+    if not response.content: return {}
+    try: return response.json()
+    except ValueError: raise ProviderError("Provider returned an unexpected response.")
+
+def save_tokens(connector, tokens):
+    expires=timezone.now()+timedelta(seconds=max(0,int(tokens.get("expires_in",3600))-60))
+    ProviderCredential.objects.update_or_create(connector=connector,defaults={"ciphertext":seal(tokens),"expires_at":expires})
+
+def access_token(connector):
+    with transaction.atomic():
+        try: cred=ProviderCredential.objects.select_for_update().get(connector=connector)
+        except ProviderCredential.DoesNotExist: raise ProviderError("Connect this provider first.")
+        tokens=unseal(cred.ciphertext)
+        if cred.expires_at and cred.expires_at > timezone.now(): return tokens["access_token"]
+        vendor,spec=spec_for(connector); client,secret=client_credentials(vendor)
+        if not tokens.get("refresh_token"): raise ProviderError("Reconnect this provider to renew access.")
+        fresh=request("POST",spec.token,data={"grant_type":"refresh_token","refresh_token":tokens["refresh_token"],"client_id":client,"client_secret":secret})
+        tokens.update(fresh);save_tokens(connector,tokens);return tokens["access_token"]
