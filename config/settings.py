@@ -16,7 +16,7 @@ INSTALLED_APPS = [
     "apps.core", "apps.accounts", "apps.workspaces", "apps.automations",
 ]
 MIDDLEWARE = [
-    "django.middleware.security.SecurityMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.middleware.security.SecurityMiddleware", "apps.core.observability.RequestMetricsMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware", "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware", "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware", "allauth.account.middleware.AccountMiddleware", "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -88,4 +88,12 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="TaskForge <noreply@example.com>")
+
+
+LOGGING = {
+    "version": 1, "disable_existing_loggers": False,
+    "formatters": {"operations": {"()": "apps.core.observability.JsonFormatter"}},
+    "handlers": {"operations": {"class": "logging.StreamHandler", "formatter": "operations"}},
+    "loggers": {"taskforge.operations": {"handlers": ["operations"], "level": "INFO", "propagate": False}},
+}
 
