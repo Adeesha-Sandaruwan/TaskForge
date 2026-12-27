@@ -58,12 +58,12 @@ def create_request(workflow, requester, kind="publish", payload=None, plan=None,
 
 def refresh_expiry(workspace):
     now=timezone.now()
-    for a in Approval.objects.filter(workspace=workspace,state="pending"):
+    for a in Approval.objects.filter(workspace=workspace,state__in=["pending","paused"]):
         if a.expires_at and a.expires_at<=now:
             with transaction.atomic():
-                changed=Approval.objects.filter(pk=a.pk,state="pending").update(state="expired")
+                changed=Approval.objects.filter(pk=a.pk,state__in=["pending","paused"]).update(state="expired")
                 if changed: event(workspace,None,"approval.expired",a)
-        else:
+        elif a.state=="pending":
             stage=a.stages.filter(state="pending",due_at__lte=now,escalated_at__isnull=True).first()
             if stage:
                 stage.escalated_at=now;stage.save(update_fields=["escalated_at"]);event(workspace,None,"approval.escalated",a,stage=stage.position)
