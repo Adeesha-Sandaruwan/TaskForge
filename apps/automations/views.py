@@ -3,6 +3,8 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ValidationError
+from . import governance
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -47,9 +49,9 @@ def workflow_detail(request,workflow_id):
             except json.JSONDecodeError: sample={"_invalid_input":raw}
             result=evaluate(w.definition.get("steps",[]),sample,request.POST.get("outcome","success"));Simulation.objects.create(workflow=w,actor=request.user,sample=sample,result=result);return render(request,"automations/detail.html",{"current":m,"workflow":w,"form":form,"simulations":w.simulations.all()[:5],"result":result})
         if action=="publish":
-            policy=required_policy(w);approver=m.workspace.memberships.filter(role__in=["owner","admin"]).exclude(user=request.user).values_list("user_id",flat=True).first()
-            if not approver: raise PermissionDenied("Add another workspace admin to approve this version.")
-            Approval.objects.create(workspace=m.workspace,workflow=w,version_number=w.current_version,requester=request.user,approver_id=approver,reason="Workflow publish request",expires_at=timezone.now()+timedelta(hours=policy.expiry_hours if policy else 72));w.state=Workflow.State.PENDING;w.save(update_fields=["state"]);messages.success(request,"Sent for independent approval.");return redirect("workflow_detail",workflow_id=w.pk)
+            try: governance.create_request(w,request.user)
+            except ValidationError as exc: messages.error(request,exc.messages[0]);return redirect("workflow_detail",workflow_id=w.pk)
+            w.state=Workflow.State.PENDING;w.save(update_fields=["state"]);messages.success(request,"Sent for independent approval.");return redirect("workflow_detail",workflow_id=w.pk)
         if action in {"pause","resume","stop"}:
             if action=="resume" and m.workspace.automation_emergency_stopped: raise PermissionDenied;w.emergency_stopped=action=="stop";w.state=Workflow.State.PAUSED if action in {"pause","stop"} else Workflow.State.DRAFT;w.save(update_fields=["emergency_stopped","state"]);return redirect("workflow_detail",workflow_id=w.pk)
     return render(request,"automations/detail.html",{"current":m,"workflow":w,"form":form,"simulations":w.simulations.all()[:5]})
@@ -91,19 +93,16 @@ def connector_action(request,connector_id):
 
 @login_required
 def approval_inbox(request):
-    m=_member(request);qs=Approval.objects.filter(workspace=m.workspace)
+    m=_member(request);governance.refresh_expiry(m.workspace);qs=Approval.objects.filter(workspace=m.workspace).prefetch_related("stages__reviewer","stages__backup","stages__decided_by")
     return render(request,"automations/approvals.html",{"current":m,"approvals":qs.select_related("workflow","requester","approver")})
 
 @login_required
 @require_POST
 def approval_action(request,approval_id):
-    m=_member(request);a=get_object_or_404(Approval,pk=approval_id,workspace=m.workspace)
-    if a.state!="pending" or a.requester_id==request.user.pk or not m.can_manage or request.user.pk not in {a.approver_id,a.backup_approver_id}: raise PermissionDenied
-    if a.workflow and (a.version_number != a.workflow.current_version or a.workflow.state != Workflow.State.PENDING): raise PermissionDenied("This request no longer matches the current draft.")
-    if a.expires_at and a.expires_at<=timezone.now(): a.state="expired"
-    elif request.POST.get("action") in {"approve","reject"}: a.state="approved" if request.POST["action"]=="approve" else "rejected";a.review_reason=request.POST.get("reason","")[:1000];a.reviewed_at=timezone.now()
-    if a.state=="approved" and a.workflow: a.workflow.state=Workflow.State.PUBLISHED;a.workflow.save(update_fields=["state"])
-    a.save();return redirect("approval_inbox")
+    m=_member(request);get_object_or_404(Approval,pk=approval_id,workspace=m.workspace)
+    try: governance.decide(approval_id,m.workspace,request.user,request.POST.get("action"),request.POST.get("reason", "")[:1000])
+    except ValidationError as exc: messages.error(request,exc.messages[0])
+    return redirect("approval_inbox")
 
 
 

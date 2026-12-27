@@ -11,6 +11,9 @@ from django.views.decorators.http import require_POST
 from apps.workspaces.views import active_workspace,require_manager
 from .engine import evaluate
 from .models import ExecutionJob,Workflow
+from . import governance
+from django.core.exceptions import ValidationError
+from django.contrib import messages
 @login_required
 @require_POST
 def enqueue_job(request,workflow_id):
@@ -28,6 +31,12 @@ def enqueue_job(request,workflow_id):
         try: run_at=timezone.make_aware(datetime.fromisoformat(request.POST["run_at"]))
         except ValueError: raise PermissionDenied("Choose a valid schedule time.")
     if not isinstance(payload,dict): raise PermissionDenied("Input must be a JSON object.")
+    if preview.get("changes") or w.risk in {"high","critical"}:
+        try:
+            approval=governance.create_request(w,request.user,"run",payload,preview.get("changes",[]),{"run_at":run_at.isoformat(),"request_key":key})
+        except ValidationError as exc:
+            messages.error(request,exc.messages[0]);return redirect("workflow_detail",workflow_id=w.pk)
+        messages.success(request,"Run sent for independent approval.");return redirect("approval_inbox")
     job,created=ExecutionJob.objects.get_or_create(idempotency_key=key,defaults={"workflow":w,"workspace":m.workspace,"input_data":payload,"requested_by":request.user,"run_at":run_at,"version_number":w.current_version,"definition_snapshot":deepcopy(w.definition),"planned_changes":preview.get("changes",[])})
     if not created and job.input_data != payload: raise PermissionDenied("This run key was already used with different input.")
     return redirect("workflow_detail",workflow_id=w.pk)
