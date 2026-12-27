@@ -27,10 +27,17 @@ class Connector(models.Model):
 class ConnectorEvent(models.Model):
     connector=models.ForeignKey(Connector,on_delete=models.CASCADE,related_name="events"); actor=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,on_delete=models.SET_NULL); action=models.CharField(max_length=40); detail=models.JSONField(default=dict); created_at=models.DateTimeField(auto_now_add=True)
 class Approval(models.Model):
+    kind=models.CharField(max_length=16,default="publish",choices=[("publish","Publish workflow"),("run","Run workflow")])
+    run_payload=models.JSONField(default=dict)
+    run_plan=models.JSONField(default=list)
+    run_options=models.JSONField(default=dict)
     version_number=models.PositiveIntegerField(null=True,blank=True)
     STATES=[("pending","Pending"),("approved","Approved"),("rejected","Rejected"),("expired","Expired"),("cancelled","Cancelled")]
     workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="automation_approvals"); workflow=models.ForeignKey(Workflow,null=True,blank=True,on_delete=models.CASCADE,related_name="approvals"); requester=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,related_name="approval_requests"); approver=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.PROTECT,related_name="approvals_to_review"); backup_approver=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.PROTECT,related_name="backup_approvals"); state=models.CharField(max_length=12,choices=STATES,default="pending"); reason=models.TextField(blank=True); review_reason=models.TextField(blank=True); expires_at=models.DateTimeField(null=True,blank=True); reviewed_at=models.DateTimeField(null=True,blank=True); created_at=models.DateTimeField(auto_now_add=True); amount=models.DecimalField(max_digits=12,decimal_places=2,null=True,blank=True)
 class ApprovalPolicy(models.Model):
+    reviewer_roles=models.JSONField(default=list,blank=True)
+    backup_user=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.SET_NULL,related_name="policy_backups")
+    escalation_hours=models.PositiveSmallIntegerField(default=24)
     workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="approval_policies");risk_level=models.CharField(max_length=16,choices=[("medium","Medium"),("high","High"),("critical","Critical")],default="high");amount_threshold=models.DecimalField(max_digits=12,decimal_places=2,null=True,blank=True);approval_count=models.PositiveSmallIntegerField(default=1);expiry_hours=models.PositiveSmallIntegerField(default=72);active=models.BooleanField(default=True)
 class Simulation(models.Model):
     workflow=models.ForeignKey(Workflow,on_delete=models.CASCADE,related_name="simulations"); actor=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT); sample=models.JSONField(default=dict); result=models.JSONField(default=dict); created_at=models.DateTimeField(auto_now_add=True)
@@ -70,6 +77,32 @@ class StepReceipt(models.Model):
     created_at=models.DateTimeField(auto_now_add=True)
     class Meta:
         constraints=[models.UniqueConstraint(fields=["job","step_key"],name="unique_job_step_receipt")]
+
+class ApprovalStep(models.Model):
+    approval=models.ForeignKey(Approval,on_delete=models.CASCADE,related_name="stages")
+    position=models.PositiveSmallIntegerField()
+    reviewer=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.PROTECT,related_name="automation_review_stages")
+    backup=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.PROTECT,related_name="automation_backup_stages")
+    role=models.CharField(max_length=16,default="admin")
+    state=models.CharField(max_length=16,default="waiting")
+    due_at=models.DateTimeField(null=True,blank=True)
+    escalated_at=models.DateTimeField(null=True,blank=True)
+    decided_by=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.SET_NULL,related_name="automation_decisions")
+    decided_at=models.DateTimeField(null=True,blank=True)
+    reason=models.TextField(blank=True)
+    class Meta:
+        ordering=["position"]
+        constraints=[models.UniqueConstraint(fields=["approval","position"],name="unique_approval_stage")]
+
+class GovernanceEvent(models.Model):
+    workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="governance_events")
+    approval=models.ForeignKey(Approval,null=True,blank=True,on_delete=models.SET_NULL,related_name="events")
+    actor=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,on_delete=models.SET_NULL)
+    action=models.CharField(max_length=48)
+    reason=models.CharField(max_length=1000,blank=True)
+    detail=models.JSONField(default=dict)
+    created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: ordering=["-created_at"]
 
 class ProviderCredential(models.Model):
     connector=models.OneToOneField(Connector,on_delete=models.CASCADE,related_name="credential")
