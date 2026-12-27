@@ -29,7 +29,11 @@ def require_manager(membership):
 def dashboard(request):
     memberships = Membership.objects.filter(user=request.user).select_related("workspace").order_by("workspace__name")
     current = active_workspace(request)
-    return render(request, "workspaces/dashboard.html", {"memberships": memberships, "current": current, "team": current.workspace.memberships.select_related("user") if current else [], "activity": current.workspace.audit_events.select_related("actor")[:5] if current else []})
+    from apps.automations.summary import dashboard_summary
+    context={"memberships": memberships, "current": current, "team": current.workspace.memberships.select_related("user") if current else [], "activity": current.workspace.audit_events.select_related("actor")[:5] if current else []}
+    if current:
+        context.update(dashboard_summary(current.workspace));context["process_count"]=current.workspace.processes.count();context["opportunity_count"]=current.workspace.opportunities.count()
+    return render(request, "workspaces/dashboard.html", context)
 
 @login_required
 def switch_workspace(request, workspace_id):
