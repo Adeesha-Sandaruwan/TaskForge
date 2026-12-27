@@ -27,6 +27,7 @@ class Connector(models.Model):
 class ConnectorEvent(models.Model):
     connector=models.ForeignKey(Connector,on_delete=models.CASCADE,related_name="events"); actor=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,on_delete=models.SET_NULL); action=models.CharField(max_length=40); detail=models.JSONField(default=dict); created_at=models.DateTimeField(auto_now_add=True)
 class Approval(models.Model):
+    request_key=models.CharField(max_length=100,unique=True,null=True,blank=True)
     kind=models.CharField(max_length=16,default="publish",choices=[("publish","Publish workflow"),("run","Run workflow")])
     run_payload=models.JSONField(default=dict)
     run_plan=models.JSONField(default=list)

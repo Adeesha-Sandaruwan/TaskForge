@@ -28,6 +28,13 @@ def plan_amount(changes):
     return max(amounts,default=None)
 
 def create_request(workflow, requester, kind="publish", payload=None, plan=None, options=None):
+    request_key=(options or {}).get("request_key") if kind=="run" else None
+    if request_key:
+        existing=Approval.objects.filter(request_key=request_key).first()
+        if existing:
+            if existing.workspace_id!=workflow.workspace_id or existing.requester_id!=requester.pk or existing.run_payload!=(payload or {}) or existing.run_plan!=(plan or []) or existing.version_number!=workflow.current_version:
+                raise ValidationError("This run key was already used for a different request.")
+            return existing
     amount=plan_amount(plan or []) if kind=="run" else None
     policy=policy_for(workflow,amount)
     roles=(policy.reviewer_roles or ["admin"]*max(1,policy.approval_count)) if policy else ["admin"]
@@ -42,7 +49,7 @@ def create_request(workflow, requester, kind="publish", payload=None, plan=None,
     if backup_id and (backup_id==requester.pk or backup_id in selected or not members.filter(user_id=backup_id).exists()): backup_id=None
     now=timezone.now(); hours=policy.expiry_hours if policy else 72; escalation=policy.escalation_hours if policy else 24
     with transaction.atomic():
-        approval=Approval.objects.create(workspace=workflow.workspace,workflow=workflow,requester=requester,approver_id=selected[0],backup_approver_id=backup_id,kind=kind,version_number=workflow.current_version,reason="Publish workflow" if kind=="publish" else "Run reviewed workflow actions",amount=amount,expires_at=now+timedelta(hours=hours),run_payload=payload or {},run_plan=plan or [],run_options=options or {})
+        approval=Approval.objects.create(workspace=workflow.workspace,workflow=workflow,requester=requester,approver_id=selected[0],backup_approver_id=backup_id,kind=kind,request_key=request_key,version_number=workflow.current_version,reason="Publish workflow" if kind=="publish" else "Run reviewed workflow actions",amount=amount,expires_at=now+timedelta(hours=hours),run_payload=payload or {},run_plan=plan or [],run_options=options or {})
         for i,(user_id,role) in enumerate(zip(selected,roles)):
             ApprovalStep.objects.create(approval=approval,position=i+1,reviewer_id=user_id,backup_id=backup_id,role=role,state="pending" if i==0 else "waiting",due_at=now+timedelta(hours=min(hours,escalation)*(i+1)))
         event(workflow.workspace,requester,"approval.requested",approval,kind=kind,version=workflow.current_version)
