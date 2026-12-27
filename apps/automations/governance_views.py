@@ -4,7 +4,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404,redirect,render
 from django.views.decorators.http import require_http_methods,require_POST
 from apps.workspaces.views import active_workspace,require_manager
-from .models import ApprovalPolicy
+from .models import ApprovalPolicy,Workflow,Connector
 from .governance_forms import PolicyForm
 from .governance import event
 
@@ -49,3 +49,15 @@ def approval_control(request,approval_id):
         else: raise PermissionDenied
         event(m.workspace,request.user,"approval."+action,a,reason)
     return redirect("approval_inbox")
+
+@login_required
+@require_POST
+def emergency_control(request):
+    from .stops import set_stop
+    m=active_workspace(request);require_manager(m)
+    scope=request.POST.get("scope");action=request.POST.get("action");reason=request.POST.get("reason","").strip()[:1000]
+    if action not in {"stop","release"} or not reason: raise PermissionDenied("Enter a reason for the stop control.")
+    try: set_stop(m.workspace,request.user,scope,request.POST.get("object_id") or None,action=="stop",reason)
+    except (ValueError,Workflow.DoesNotExist,Connector.DoesNotExist): raise PermissionDenied
+    return redirect("workflow_list")
+
