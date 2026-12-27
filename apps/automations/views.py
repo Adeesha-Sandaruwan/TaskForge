@@ -53,7 +53,14 @@ def workflow_detail(request,workflow_id):
             except ValidationError as exc: messages.error(request,exc.messages[0]);return redirect("workflow_detail",workflow_id=w.pk)
             w.state=Workflow.State.PENDING;w.save(update_fields=["state"]);messages.success(request,"Sent for independent approval.");return redirect("workflow_detail",workflow_id=w.pk)
         if action in {"pause","resume","stop"}:
-            if action=="resume" and m.workspace.automation_emergency_stopped: raise PermissionDenied;w.emergency_stopped=action=="stop";w.state=Workflow.State.PAUSED if action in {"pause","stop"} else Workflow.State.DRAFT;w.save(update_fields=["emergency_stopped","state"]);return redirect("workflow_detail",workflow_id=w.pk)
+            if action=="resume" and m.workspace.automation_emergency_stopped: raise PermissionDenied
+            if action=="stop":
+                from .stops import set_stop
+                set_stop(m.workspace,request.user,"workflow",w.pk,True,"Workflow emergency stop")
+            else:
+                w.emergency_stopped=False;w.state=Workflow.State.PAUSED if action=="pause" else Workflow.State.DRAFT;w.save(update_fields=["emergency_stopped","state"])
+                governance.event(m.workspace,request.user,"workflow."+action,workflow_id=w.pk)
+            return redirect("workflow_detail",workflow_id=w.pk)
     return render(request,"automations/detail.html",{"current":m,"workflow":w,"form":form,"simulations":w.simulations.all()[:5]})
 
 @login_required
