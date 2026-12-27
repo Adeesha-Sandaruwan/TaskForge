@@ -1,0 +1,5 @@
+{% extends "core/base.html" %}{% block title %}Approval rules · TaskForge{% endblock %}{% block content %}
+<div class="page-head"><a href="{% url 'approval_inbox' %}">← Approval inbox</a><span class="eyebrow">WORKSPACE GOVERNANCE</span><h1>Approval rules</h1><p>Choose which risks or amounts need review, the team, and the order of reviewers.</p></div>
+<form method="post" class="form-card">{% csrf_token %}{{ form.as_p }}<button class="button">Save rule</button></form>
+<section class="panel"><h2>Current rules</h2>{% for p in policies %}<article class="review-card"><b>{{ p.get_risk_level_display }} risk</b> · {% if p.active %}Active{% else %}Inactive{% endif %}<p>Team {{ p.review_team|default:"Any" }} · Steps {{ p.reviewer_roles|join:" → " }} · Amount threshold {{ p.amount_threshold|default:"None" }}</p><a href="?edit={{ p.pk }}">Edit rule</a></article>{% empty %}<p>No custom rules. One independent admin reviews each request.</p>{% endfor %}</section>
+{% endblock %}
