@@ -4,6 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 from .engine import evaluate
 from .models import ExecutionJob, StepReceipt
+from .secrets import seal,unseal
 
 class UncertainAction(RuntimeError): pass
 
@@ -33,7 +34,7 @@ def run_job(job):
         ExecutionJob.objects.filter(pk=job.pk,lease_token=job.lease_token,state="running").update(lease_until=timezone.now()+timedelta(minutes=10))
         receipt,created=StepReceipt.objects.get_or_create(job=job,step_key=change["key"])
         if not created:
-            if receipt.state=="done": return receipt.result
+            if receipt.state=="done": return unseal(receipt.result["ciphertext"])
             raise UncertainAction("Previous action outcome is unknown. Check the provider before restarting.")
         try: result=execute_action(job.workspace_id,change,job.pk)
         except ProviderError as exc:
@@ -41,12 +42,12 @@ def run_job(job):
                 receipt.delete();raise
             raise UncertainAction("Provider outcome is uncertain. Check the connection before restarting.") from exc
         except Exception as exc: raise UncertainAction("Provider outcome is uncertain. Check the connection before restarting.") from exc
-        receipt.state="done";receipt.result=result;receipt.save(update_fields=["state","result"]);return result
+        receipt.state="done";receipt.result={"ciphertext":seal(result)};receipt.save(update_fields=["state","result"]);return result
     result=evaluate(job.definition_snapshot.get("steps",[]),job.input_data,executor=dispatch)
     with transaction.atomic():
         current=ExecutionJob.objects.select_for_update().get(pk=job.pk)
         if current.lease_token!=job.lease_token or current.state!="running": return
-        current.output_data=result;current.state="succeeded" if result["state"]=="succeeded" else "failed"
+        current.output_data={"ciphertext":seal(result)} if job.planned_changes else result;current.state="succeeded" if result["state"]=="succeeded" else "failed"
         delay=next((x["retry_after"] for x in reversed(result["logs"]) if x.get("retry_after")),None)
         if delay and current.attempts<current.max_attempts:
             current.state="retrying";current.run_at=timezone.now()+timedelta(seconds=min(3600,delay*current.attempts))

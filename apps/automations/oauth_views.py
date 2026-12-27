@@ -21,6 +21,7 @@ def connector_for(request,pk):
 @require_POST
 def oauth_start(request,connector_id):
     c=connector_for(request,connector_id)
+    if c.emergency_stopped: raise PermissionDenied("Release the emergency stop first.")
     try: vendor,spec=spec_for(c);client,_=client_credentials(vendor)
     except ValueError as exc: messages.error(request,str(exc));return redirect("connector_list")
     state=secrets.token_urlsafe(32);uri=request.build_absolute_uri(reverse("connector_callback"))
@@ -34,6 +35,7 @@ def oauth_callback(request):
     saved=request.session.pop("connector_oauth",None);state=request.GET.get("state","")
     if not saved or saved["user"]!=request.user.pk or int(time.time())-saved["time"]>600 or not secrets.compare_digest(saved["state"],state): raise PermissionDenied("Connection request expired or could not be verified.")
     c=connector_for(request,saved["id"])
+    if c.emergency_stopped: raise PermissionDenied("Release the emergency stop first.")
     if not request.GET.get("code") or request.GET.get("error"): messages.error(request,"Provider sign-in was cancelled.");return redirect("connector_list")
     try:
         vendor,spec=spec_for(c);client,secret=client_credentials(vendor)

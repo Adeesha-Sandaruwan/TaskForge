@@ -16,7 +16,7 @@ INSTALLED_APPS = [
     "apps.core", "apps.accounts", "apps.workspaces", "apps.automations",
 ]
 MIDDLEWARE = [
-    "django.middleware.security.SecurityMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.middleware.security.SecurityMiddleware", "apps.core.observability.RequestMetricsMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware", "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware", "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware", "allauth.account.middleware.AccountMiddleware", "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -62,12 +62,24 @@ CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 if not DEBUG:
+    if SECRET_KEY == "dev-only-change-me" or len(SECRET_KEY) < 32:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured("Set a unique DJANGO_SECRET_KEY of at least 32 characters for production.")
+    if not env("DATABASE_URL", default="").startswith(("postgres://", "postgresql://")):
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured("Set a PostgreSQL DATABASE_URL for production.")
+    CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
+    if env.bool("TRUST_PROXY_HTTPS", default=False):
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
+    SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+    DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
+    DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 
 EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend")
 EMAIL_HOST = env("EMAIL_HOST", default="")
@@ -76,4 +88,12 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="TaskForge <noreply@example.com>")
+
+
+LOGGING = {
+    "version": 1, "disable_existing_loggers": False,
+    "formatters": {"operations": {"()": "apps.core.observability.JsonFormatter"}},
+    "handlers": {"operations": {"class": "logging.StreamHandler", "formatter": "operations"}},
+    "loggers": {"taskforge.operations": {"handlers": ["operations"], "level": "INFO", "propagate": False}},
+}
 
