@@ -32,6 +32,7 @@ class Workspace(models.Model):
         return self.name
 
 class Membership(models.Model):
+    team=models.CharField(max_length=120,blank=True)
     class Role(models.TextChoices):
         OWNER = "owner", "Owner"
         ADMIN = "admin", "Admin"

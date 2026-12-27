@@ -6,7 +6,7 @@ class PolicyForm(forms.ModelForm):
     roles=forms.CharField(label="Review steps",help_text="Enter admin or owner for each step, separated by commas.")
     class Meta:
         model=ApprovalPolicy
-        fields=["risk_level","amount_threshold","expiry_hours","escalation_hours","backup_user","active"]
+        fields=["risk_level","amount_threshold","review_team","expiry_hours","escalation_hours","backup_user","active"]
     def __init__(self,*args,workspace,**kwargs):
         super().__init__(*args,**kwargs)
         self.fields["backup_user"].queryset=Membership._meta.get_field("user").remote_field.model.objects.filter(memberships__workspace=workspace,memberships__role__in=["owner","admin"]).distinct()

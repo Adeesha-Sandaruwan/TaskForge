@@ -65,7 +65,11 @@ def update_member(request, membership_id):
     require_manager(current)
     target = get_object_or_404(Membership, pk=membership_id, workspace=current.workspace)
     action = request.POST.get("action")
-    if target.role == Membership.Role.OWNER:
+    if action == "team":
+        target.team=request.POST.get("team", "").strip()[:120];target.save(update_fields=["team"])
+        AuditEvent.objects.create(workspace=current.workspace,actor=request.user,action="team.group_changed",target=target.user.email,details={"team":target.team})
+        messages.success(request,"Team assignment updated.")
+    elif target.role == Membership.Role.OWNER:
         messages.error(request, "The workspace owner cannot be changed here.")
     elif action == "remove":
         AuditEvent.objects.create(workspace=current.workspace, actor=request.user, action="team.member_removed", target=target.user.email)

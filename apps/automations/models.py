@@ -36,6 +36,7 @@ class Approval(models.Model):
     STATES=[("pending","Pending"),("approved","Approved"),("rejected","Rejected"),("expired","Expired"),("cancelled","Cancelled")]
     workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="automation_approvals"); workflow=models.ForeignKey(Workflow,null=True,blank=True,on_delete=models.CASCADE,related_name="approvals"); requester=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,related_name="approval_requests"); approver=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.PROTECT,related_name="approvals_to_review"); backup_approver=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.PROTECT,related_name="backup_approvals"); state=models.CharField(max_length=12,choices=STATES,default="pending"); reason=models.TextField(blank=True); review_reason=models.TextField(blank=True); expires_at=models.DateTimeField(null=True,blank=True); reviewed_at=models.DateTimeField(null=True,blank=True); created_at=models.DateTimeField(auto_now_add=True); amount=models.DecimalField(max_digits=12,decimal_places=2,null=True,blank=True)
 class ApprovalPolicy(models.Model):
+    review_team=models.CharField(max_length=120,blank=True)
     reviewer_roles=models.JSONField(default=list,blank=True)
     backup_user=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.SET_NULL,related_name="policy_backups")
     escalation_hours=models.PositiveSmallIntegerField(default=24)

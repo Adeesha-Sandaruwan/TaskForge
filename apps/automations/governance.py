@@ -40,6 +40,7 @@ def create_request(workflow, requester, kind="publish", payload=None, plan=None,
     roles=(policy.reviewer_roles or ["admin"]*max(1,policy.approval_count)) if policy else ["admin"]
     if not isinstance(roles,list) or not roles or len(roles)>5 or any(r not in {"admin","owner"} for r in roles): raise ValidationError("Approval policy needs one to five owner or admin stages.")
     members=Membership.objects.filter(workspace=workflow.workspace,role__in=["owner","admin"]).exclude(user=requester).select_related("user")
+    if policy and policy.review_team: members=members.filter(team__iexact=policy.review_team)
     selected=[]
     for role in roles:
         member=next((m for m in members if m.user_id not in selected and (role=="admin" or m.role=="owner")),None)
