@@ -94,7 +94,10 @@ def connector_action(request,connector_id):
 @login_required
 def approval_inbox(request):
     m=_member(request);governance.refresh_expiry(m.workspace);qs=Approval.objects.filter(workspace=m.workspace).prefetch_related("stages__reviewer","stages__backup","stages__decided_by")
-    return render(request,"automations/approvals.html",{"current":m,"approvals":qs.select_related("workflow","requester","approver")})
+    state=request.GET.get("state","");kind=request.GET.get("kind","")
+    if state in {"pending","paused","approved","rejected","expired","cancelled"}: qs=qs.filter(state=state)
+    if kind in {"publish","run"}: qs=qs.filter(kind=kind)
+    return render(request,"automations/approvals.html",{"current":m,"approvals":qs.select_related("workflow","requester","approver").order_by("-created_at"),"reviewers":m.workspace.memberships.filter(role__in=["owner","admin"]).select_related("user"),"state_filter":state,"kind_filter":kind})
 
 @login_required
 @require_POST
