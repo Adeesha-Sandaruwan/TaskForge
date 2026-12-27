@@ -38,6 +38,7 @@ def approval_control(request,approval_id):
             target=Membership.objects.filter(workspace=m.workspace,role__in=["owner","admin"],user_id=request.POST.get("user_id")).first()
             used=set(a.stages.values_list("reviewer_id",flat=True))|set(a.stages.values_list("decided_by_id",flat=True))|{a.requester_id}
             if not target or target.user_id in used: raise PermissionDenied
+            if (step.role=="owner" and target.role!="owner") or (step.team and target.team.casefold()!=step.team.casefold()): raise PermissionDenied
             step.reviewer_id=target.user_id;step.backup_id=None;step.escalated_at=None;step.save()
         elif action in {"pause","resume","cancel"}:
             if request.user.pk!=a.requester_id and not m.can_manage: raise PermissionDenied

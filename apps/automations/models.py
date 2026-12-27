@@ -22,6 +22,7 @@ class WorkflowTemplate(models.Model):
 class ActionTemplate(models.Model):
     workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="action_templates");name=models.CharField(max_length=120);connector_type=models.CharField(max_length=24);schema=models.JSONField(default=dict);created_by=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT);created_at=models.DateTimeField(auto_now_add=True)
 class Connector(models.Model):
+    emergency_stopped=models.BooleanField(default=False)
     PROVIDERS=[(x,x.replace("_"," ").title()) for x in ["email","calendar","cloud_storage","spreadsheet","crm","helpdesk","accounting","project_tool","webhook","generic_api"]]
     workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="connectors"); provider=models.CharField(max_length=24,choices=PROVIDERS); name=models.CharField(max_length=120); status=models.CharField(max_length=16,default="disconnected"); permissions=models.JSONField(default=list); config=models.JSONField(default=dict,blank=True); secret_reference=models.CharField(max_length=180,blank=True,help_text="Reference to a server-side secret; never store provider tokens here."); last_checked=models.DateTimeField(null=True,blank=True); last_error=models.CharField(max_length=500,blank=True); created_by=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT); created_at=models.DateTimeField(auto_now_add=True)
 class ConnectorEvent(models.Model):
@@ -81,6 +82,7 @@ class StepReceipt(models.Model):
         constraints=[models.UniqueConstraint(fields=["job","step_key"],name="unique_job_step_receipt")]
 
 class ApprovalStep(models.Model):
+    team=models.CharField(max_length=120,blank=True)
     approval=models.ForeignKey(Approval,on_delete=models.CASCADE,related_name="stages")
     position=models.PositiveSmallIntegerField()
     reviewer=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.PROTECT,related_name="automation_review_stages")

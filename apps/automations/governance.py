@@ -52,7 +52,7 @@ def create_request(workflow, requester, kind="publish", payload=None, plan=None,
     with transaction.atomic():
         approval=Approval.objects.create(workspace=workflow.workspace,workflow=workflow,requester=requester,approver_id=selected[0],backup_approver_id=backup_id,kind=kind,request_key=request_key,version_number=workflow.current_version,reason="Publish workflow" if kind=="publish" else "Run reviewed workflow actions",amount=amount,expires_at=now+timedelta(hours=hours),run_payload=payload or {},run_plan=plan or [],run_options=options or {})
         for i,(user_id,role) in enumerate(zip(selected,roles)):
-            ApprovalStep.objects.create(approval=approval,position=i+1,reviewer_id=user_id,backup_id=backup_id,role=role,state="pending" if i==0 else "waiting",due_at=now+timedelta(hours=min(hours,escalation)*(i+1)))
+            ApprovalStep.objects.create(approval=approval,position=i+1,reviewer_id=user_id,backup_id=backup_id,role=role,team=policy.review_team if policy else "",state="pending" if i==0 else "waiting",due_at=now+timedelta(hours=min(hours,escalation)*(i+1)))
         event(workflow.workspace,requester,"approval.requested",approval,kind=kind,version=workflow.current_version)
     return approval
 
@@ -80,6 +80,8 @@ def decide(approval_id, workspace, user, action, reason):
         if not w or w.current_version!=a.version_number or (a.kind=="publish" and w.state!="pending") or (a.kind=="run" and w.state!="published"): raise PermissionDenied("Workflow version or state changed.")
         stage=a.stages.filter(state="pending").first()
         if not stage or not (stage.reviewer_id==user.pk or (stage.escalated_at and stage.backup_id==user.pk)): raise PermissionDenied
+        membership=Membership.objects.filter(workspace=workspace,user=user).first()
+        if not membership or (stage.role=="owner" and membership.role!="owner") or (stage.team and membership.team.casefold()!=stage.team.casefold()): raise PermissionDenied
         if a.stages.filter(decided_by=user).exists(): raise PermissionDenied
         stage.state="approved" if action=="approve" else "rejected";stage.decided_by=user;stage.decided_at=timezone.now();stage.reason=reason[:1000];stage.save()
         event(workspace,user,"approval."+stage.state,a,reason,stage=stage.position)

@@ -35,7 +35,7 @@ def validate_action(connector, operation, data):
     if missing: raise ValueError("Missing action fields: "+", ".join(missing))
 
 def execute_action(workspace_id, change, job_id=None):
-    c=Connector.objects.get(pk=change["connector_id"],workspace_id=workspace_id,status="connected")
+    c=Connector.objects.get(pk=change["connector_id"],workspace_id=workspace_id,status="connected",emergency_stopped=False)
     op,data=change["operation"],change["input"];validate_action(c,op,data)
     if c.provider=="generic_api": result=generic_api(c.config["alias"],op,data)
     else:

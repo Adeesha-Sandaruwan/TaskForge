@@ -15,8 +15,9 @@ def set_stop(workspace,actor,scope,object_id=None,stopped=True,reason=""):
         w.save();jobs=jobs.filter(workflow=w)
     elif scope=="connector":
         c=Connector.objects.select_for_update().get(workspace=workspace,pk=object_id)
+        c.emergency_stopped=stopped
         c.status="paused" if stopped else ("connected" if hasattr(c,"credential") or c.provider=="generic_api" else "disconnected")
-        c.save(update_fields=["status"])
+        c.save(update_fields=["status","emergency_stopped"])
         # A workflow may reference a connector through nested paths. Pause all workspace jobs conservatively.
     else: raise ValueError("Unknown stop scope.")
     if stopped: jobs.update(state="paused",lease_token="",lease_until=None,error="Paused by emergency stop. Review before resuming.")

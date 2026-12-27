@@ -78,6 +78,7 @@ def connector_list(request):
 @require_POST
 def connector_action(request,connector_id):
     m=_member(request);require_manager(m);c=get_object_or_404(Connector,pk=connector_id,workspace=m.workspace);action=request.POST.get("action")
+    if c.emergency_stopped and action=="test": raise PermissionDenied("Release the emergency stop first.")
     if action=="disconnect":
         from .models import ProviderCredential
         from .providers.http import revoke_tokens
@@ -101,6 +102,7 @@ def connector_action(request,connector_id):
 @login_required
 def approval_inbox(request):
     m=_member(request);governance.refresh_expiry(m.workspace);qs=Approval.objects.filter(workspace=m.workspace).prefetch_related("stages__reviewer","stages__backup","stages__decided_by")
+    if not m.can_manage: qs=qs.filter(requester=request.user)
     state=request.GET.get("state","");kind=request.GET.get("kind","")
     if state in {"pending","paused","approved","rejected","expired","cancelled"}: qs=qs.filter(state=state)
     if kind in {"publish","run"}: qs=qs.filter(kind=kind)
