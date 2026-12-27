@@ -111,3 +111,19 @@ class ProviderCredential(models.Model):
     ciphertext=models.TextField()
     expires_at=models.DateTimeField(null=True,blank=True)
     updated_at=models.DateTimeField(auto_now=True)
+
+class WebhookSubscription(models.Model):
+    workspace=models.ForeignKey("workspaces.Workspace",on_delete=models.CASCADE,related_name="workflow_webhooks")
+    workflow=models.ForeignKey(Workflow,on_delete=models.CASCADE,related_name="webhooks")
+    secret_ciphertext=models.TextField()
+    active=models.BooleanField(default=True)
+    created_by=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT)
+    created_at=models.DateTimeField(auto_now_add=True)
+
+class WebhookDelivery(models.Model):
+    subscription=models.ForeignKey(WebhookSubscription,on_delete=models.CASCADE,related_name="deliveries")
+    event_id=models.CharField(max_length=120)
+    approval=models.ForeignKey(Approval,null=True,on_delete=models.SET_NULL)
+    created_at=models.DateTimeField(auto_now_add=True)
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=["subscription","event_id"],name="unique_webhook_delivery")]
