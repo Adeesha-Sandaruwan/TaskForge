@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Operations · TaskForge{% endblock %}
+{% block content %}
+<header class="ops-heading">
+  <div><span class="crumb-pill">Workspace / Operations</span><h1 data-si="මෙහෙයුම්">Operations</h1>
+  <p class="muted">Monitor workflow activity, approvals and connections in your workspace.</p></div>
+  <a class="btn btn-glass" href="{% url 'ops_runs' %}">View runs →</a>
+</header>
+{% include "operations/nav.html" %}
+<form class="ops-filter" method="get"><label for="days">Run activity period</label>
+<select id="days" name="days" onchange="this.form.submit()">
+{% for value in "7,30,90" %}{% endfor %}
+<option value="7" {% if days == 7 %}selected{% endif %}>Last 7 days</option>
+<option value="30" {% if days == 30 %}selected{% endif %}>Last 30 days</option>
+<option value="90" {% if days == 90 %}selected{% endif %}>Last 90 days</option>
+</select><button class="btn btn-glass btn-sm" type="submit">Apply</button></form>
+<div class="ops-live" data-ops-fragment="{% url 'ops_dashboard' %}?fragment=1&amp;days={{ days }}">
+{% include "operations/dashboard_fragment.html" %}
+</div>
+<p class="muted small-text" id="ops-refresh-status" role="status">Updates every 20 seconds while this page is open.</p>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'core/operations.js' %}" defer></script>{% endblock %}
+

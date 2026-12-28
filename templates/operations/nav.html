@@ -1,0 +1,7 @@
+<nav class="subnav-pills" aria-label="Operations sections">
+  <a class="subnav-pill {% if request.resolver_match.url_name == 'ops_dashboard' %}is-active{% endif %}" href="{% url 'ops_dashboard' %}"><span data-si="මෙහෙයුම්">Operations</span></a>
+  <a class="subnav-pill {% if request.resolver_match.url_name == 'ops_runs' or request.resolver_match.url_name == 'ops_run_detail' %}is-active{% endif %}" href="{% url 'ops_runs' %}"><span data-si="ධාවන">Runs</span></a>
+  <a class="subnav-pill {% if request.resolver_match.url_name == 'ops_analytics' %}is-active{% endif %}" href="{% url 'ops_analytics' %}"><span data-si="විශ්ලේෂණ">Analytics</span></a>
+  <a class="subnav-pill {% if request.resolver_match.url_name == 'ops_notifications' %}is-active{% endif %}" href="{% url 'ops_notifications' %}"><span data-si="දැනුම්දීම්">Notifications</span></a>
+</nav>
+
