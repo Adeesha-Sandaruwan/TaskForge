@@ -1,1 +1,37 @@
-{% extends "core/base.html" %}{% block title %}New workspace · TaskForge{% endblock %}{% block content %}<div class="page-head"><a class="back" href="{% url 'workspace_dashboard' %}">← Dashboard</a><span class="eyebrow">MULTI-WORKSPACE</span><h1>Create another workspace</h1><p class="muted">Set up a separate space for a subsidiary, department, or another business.</p></div><section class="glass form-card"><form method="post">{% csrf_token %}<label>Workspace name<input name="name" maxlength="160" required placeholder="e.g. North region operations"></label><label>Industry<input name="industry" maxlength="120" placeholder="e.g. Retail"></label><div class="form-actions"><button>Create workspace</button></div></form></section>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}New workspace · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--emerald">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--mint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M12 11v6M9 14h6"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Multi-Workspace</span>
+      <h1>Create another workspace</h1>
+      <p>Set up a separate, isolated space for a subsidiary, department, or another business unit.</p>
+    </div>
+  </div>
+  <div class="page-banner-actions">
+    <a class="btn btn-glass" href="{% url 'workspace_dashboard' %}">← Overview</a>
+  </div>
+</section>
+
+<section class="glass form-card" style="max-width:680px">
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-grid">
+      <label class="full">Workspace name
+        <input name="name" maxlength="160" required placeholder="e.g. North region operations">
+      </label>
+      <label class="full">Industry
+        <input name="industry" maxlength="120" placeholder="e.g. Retail, Finance, Healthcare">
+      </label>
+    </div>
+    <div class="form-actions">
+      <a class="btn btn-glass" href="{% url 'workspace_dashboard' %}">Cancel</a>
+      <button class="btn">Create workspace</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

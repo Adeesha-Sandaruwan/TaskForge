@@ -1,1 +1,36 @@
-{% extends "core/base.html" %}{% block title %}Design workflow · TaskForge{% endblock %}{% block content %}<div class="page-head"><span class="eyebrow">WORKFLOW DESIGN</span><h1>Design a workflow</h1><p>Add steps and choose how they connect.</p></div><form method="post" class="form-card">{% csrf_token %}{{ form.name.label_tag }}{{ form.name }}{{ form.description.label_tag }}{{ form.description }}{{ form.risk.label_tag }}{{ form.risk }}{{ form.errors }}{% include 'automations/canvas.html' %}<button class="button">Save draft</button></form>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}Design workflow · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--emerald">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--mint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Workflow Design</span>
+      <h1>Design a workflow</h1>
+      <p>Add triggers, conditions, transformations, and governed connector actions step by step.</p>
+    </div>
+  </div>
+  <div class="page-banner-actions">
+    <a class="btn btn-glass" href="{% url 'workflow_list' %}">← Workflows</a>
+  </div>
+</section>
+
+{% include "core/components/automations_subnav.html" %}
+
+<form method="post" class="glass form-card">
+  {% csrf_token %}
+  <div class="form-grid" style="margin-bottom:18px">
+    <div>{{ form.name.label_tag }}{{ form.name }}</div>
+    <div>{{ form.risk.label_tag }}{{ form.risk }}</div>
+    <div class="full">{{ form.description.label_tag }}{{ form.description }}</div>
+  </div>
+  {{ form.errors }}
+  {% include 'automations/canvas.html' %}
+  <div class="form-actions">
+    <a class="btn btn-glass" href="{% url 'workflow_list' %}">Cancel</a>
+    <button class="btn">Save draft</button>
+  </div>
+</form>
+{% endblock %}

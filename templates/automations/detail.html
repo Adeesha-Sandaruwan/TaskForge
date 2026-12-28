@@ -1,7 +1,141 @@
-{% extends "core/base.html" %}{% block title %}{{ workflow.name }} · TaskForge{% endblock %}{% block content %}<div class="page-head"><span class="eyebrow">{{ workflow.get_state_display }} · {{ workflow.get_risk_display }} RISK · VERSION {{ workflow.current_version }}</span><h1>{{ workflow.name }}</h1><p>{{ workflow.description }}</p><a href="{% url 'workflow_documentation' workflow.pk %}">Download workflow guide</a> · <a href="{% url 'workflow_versions' workflow.pk %}">Version history</a> · <a href="{% url 'workflow_templates' %}">Templates</a>{% if workflow.emergency_stopped %}<p><strong>Emergency stop is active.</strong></p>{% endif %}</div><div class="dash-grid"><section class="panel"><h2>Builder</h2><form method="post" class="form-card">{% csrf_token %}{{ form.name.label_tag }}{{ form.name }}{{ form.description.label_tag }}{{ form.description }}{{ form.risk.label_tag }}{{ form.risk }}{{ form.errors }}{% include 'automations/canvas.html' %}<button class="button" name="action" value="save">Save new version</button></form></section><section class="panel"><h2>Safe simulation</h2><p>Simulates outcome branches only. It never calls connectors or changes external data.</p><form method="post">{% csrf_token %}<label>Sample input JSON</label><textarea name="sample_payload" rows="4">{"example": true}</textarea><label>Test path</label><select name="outcome"><option value="success">Success</option><option value="failure">Failure</option><option value="timeout">Timeout</option><option value="unusual_input">Unusual input</option></select><button class="button quiet" name="action" value="simulate">Run simulation</button></form>{% if result %}<pre>{{ result|pprint }}</pre>{% endif %}<h3>Queue a published run</h3><form method="post" action="{% url 'workflow_preview' workflow.pk %}">{% csrf_token %}<label>Input data (JSON)</label><textarea name="sample_payload" rows="4">{}</textarea><button class="button" {% if workflow.state != 'published' or workflow.emergency_stopped %}disabled{% endif %}>Preview run</button></form><h3>Recent queued jobs</h3>{% for job in workflow.jobs.all|slice:":8" %}<p>{{ job.get_state_display }} · attempt {{ job.attempts }} · {{ job.created_at }}{% if job.error %} · {{ job.error }}{% endif %}</p><form method="post" action="{% url 'workflow_job_control' job.pk %}">{% csrf_token %}{% if job.state == 'paused' %}<button name="action" value="resume" class="button quiet">Resume</button>{% elif job.state == 'queued' or job.state == 'running' or job.state == 'retrying' %}<button name="action" value="pause" class="button quiet">Pause</button>{% endif %}{% if job.state == 'paused' or job.state == 'queued' or job.state == 'running' or job.state == 'retrying' %}<button name="action" value="cancel" class="button quiet">Cancel</button>{% endif %}</form>{% empty %}<p>No queued jobs.</p>{% endfor %}<h3>Recent simulations</h3>{% for run in simulations %}<p>{{ run.created_at }} · {{ run.result.outcomes|join:", " }}</p>{% empty %}<p>No simulations yet.</p>{% endfor %}</section><section class="panel"><h2>Review and controls</h2><form method="post">{% csrf_token %}<button class="button" name="action" value="publish">Submit for independent approval</button> <button class="button quiet" name="action" value="pause">Pause</button> <button class="button quiet" name="action" value="resume">Resume</button> <button class="button quiet" name="action" value="stop">Emergency stop</button></form></section><section class="panel"><h2>Versions</h2>{% for v in workflow.versions.all %}<p>v{{ v.number }} · {{ v.editor.email }} · {{ v.created_at }} · {{ v.note }}</p>{% endfor %}</section></div>{% endblock %}
-<a href="{% url 'workflow_versions' workflow.pk %}">Compare and restore versions</a>
+{% extends "core/base.html" %}
+{% block title %}{{ workflow.name }} · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--emerald">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--mint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">{{ workflow.get_state_display }} · {{ workflow.get_risk_display }} RISK · VERSION {{ workflow.current_version }}</span>
+      <h1>{{ workflow.name }}</h1>
+      <p>{{ workflow.description|default:"Governed automation workflow." }}</p>
+    </div>
+  </div>
+  <div class="page-banner-actions">
+    <a class="btn btn-glass btn-sm" href="{% url 'workflow_documentation' workflow.pk %}">↓ Guide</a>
+    <a class="btn btn-glass btn-sm" href="{% url 'workflow_versions' workflow.pk %}">Version history</a>
+    <a class="btn btn-glass btn-sm" href="{% url 'workflow_templates' %}">Templates</a>
+  </div>
+</section>
 
+{% include "core/components/automations_subnav.html" %}
 
+{% if workflow.emergency_stopped %}
+  <div class="notice notice--danger"><strong>Emergency stop is active.</strong> All queued runs are paused until released.</div>
+{% endif %}
 
+<div class="dash-grid">
+  <section class="glass-panel">
+    <span class="eyebrow">VISUAL BUILDER</span>
+    <h2 style="margin:4px 0 12px">Builder</h2>
+    <form method="post" class="form-card" style="padding:18px;box-shadow:none;background:var(--surface-soft)">
+      {% csrf_token %}
+      <div class="form-grid" style="margin-bottom:14px">
+        <div class="full">{{ form.name.label_tag }}{{ form.name }}</div>
+        <div class="full">{{ form.description.label_tag }}{{ form.description }}</div>
+        <div class="full">{{ form.risk.label_tag }}{{ form.risk }}</div>
+      </div>
+      {{ form.errors }}
+      {% include 'automations/canvas.html' %}
+      <div class="form-actions">
+        <button class="btn" name="action" value="save">Save new version</button>
+      </div>
+    </form>
+  </section>
 
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <section class="glass-panel">
+      <span class="eyebrow">SAFE SANDBOX</span>
+      <h2 style="margin:4px 0 8px">Safe simulation</h2>
+      <p class="muted small-text" style="margin:0 0 12px">Simulates outcome branches only. It never calls connectors or changes external data.</p>
+      <form method="post">
+        {% csrf_token %}
+        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px">Sample input JSON</label>
+        <textarea name="sample_payload" rows="3">{"example": true}</textarea>
+        <label style="font-size:12.5px;font-weight:700;display:block;margin:10px 0 6px">Test path</label>
+        <select name="outcome">
+          <option value="success">Success</option>
+          <option value="failure">Failure</option>
+          <option value="timeout">Timeout</option>
+          <option value="unusual_input">Unusual input</option>
+        </select>
+        <div class="form-actions" style="border-top:0;padding-top:12px;margin-top:6px">
+          <button class="btn btn-soft" name="action" value="simulate">Run simulation</button>
+        </div>
+      </form>
+      {% if result %}<pre style="margin-top:12px">{{ result|pprint }}</pre>{% endif %}
+    </section>
 
+    <section class="glass-panel">
+      <span class="eyebrow">EXECUTION</span>
+      <h2 style="margin:4px 0 8px">Queue a published run</h2>
+      <form method="post" action="{% url 'workflow_preview' workflow.pk %}">
+        {% csrf_token %}
+        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px">Input data (JSON)</label>
+        <textarea name="sample_payload" rows="3">{}</textarea>
+        <div class="form-actions" style="border-top:0;padding-top:12px;margin-top:6px">
+          <button class="btn" {% if workflow.state != 'published' or workflow.emergency_stopped %}disabled{% endif %}>Preview run</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="glass-panel">
+      <span class="eyebrow">GOVERNANCE</span>
+      <h2 style="margin:4px 0 12px">Review and controls</h2>
+      <form method="post" class="action-stack">
+        {% csrf_token %}
+        <button class="btn btn-sm" name="action" value="publish">Submit for approval</button>
+        <button class="btn btn-glass btn-sm" name="action" value="pause">Pause</button>
+        <button class="btn btn-success btn-sm" name="action" value="resume">Resume</button>
+        <button class="btn btn-danger btn-sm" name="action" value="stop">Emergency stop</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="glass-panel">
+    <span class="eyebrow">JOB HISTORY</span>
+    <h2 style="margin:4px 0 12px">Recent queued jobs</h2>
+    {% for job in workflow.jobs.all|slice:":8" %}
+      <div class="table-row" style="flex-wrap:wrap">
+        <span class="badge {% if job.state == 'succeeded' %}badge--success{% elif job.state == 'failed' %}badge--failed{% elif job.state == 'paused' %}badge--paused{% else %}badge--violet{% endif %}">{{ job.get_state_display }}</span>
+        <span>Attempt {{ job.attempts }}<small>{{ job.created_at }}{% if job.error %} · {{ job.error }}{% endif %}</small></span>
+        <form method="post" action="{% url 'workflow_job_control' job.pk %}" class="head-actions">
+          {% csrf_token %}
+          {% if job.state == 'paused' %}<button name="action" value="resume" class="btn btn-success btn-sm">Resume</button>
+          {% elif job.state == 'queued' or job.state == 'running' or job.state == 'retrying' %}<button name="action" value="pause" class="btn btn-glass btn-sm">Pause</button>{% endif %}
+          {% if job.state == 'paused' or job.state == 'queued' or job.state == 'running' or job.state == 'retrying' %}<button name="action" value="cancel" class="btn btn-danger btn-sm">Cancel</button>{% endif %}
+        </form>
+      </div>
+    {% empty %}
+      <p class="muted small-text">No queued jobs yet.</p>
+    {% endfor %}
+
+    <h3>Recent simulations</h3>
+    {% for run in simulations %}
+      <div class="table-row">
+        <span class="badge badge--violet">Sim</span>
+        <span>{{ run.result.outcomes|join:", " }}<small>{{ run.created_at }}</small></span>
+      </div>
+    {% empty %}
+      <p class="muted small-text">No simulations yet.</p>
+    {% endfor %}
+  </section>
+
+  <section class="glass-panel">
+    <div class="panel-title">
+      <div>
+        <span class="eyebrow">REVISIONS</span>
+        <h2>Versions</h2>
+      </div>
+      <a href="{% url 'workflow_versions' workflow.pk %}">Compare and restore →</a>
+    </div>
+    {% for v in workflow.versions.all %}
+      <div class="table-row">
+        <span class="badge badge--violet">v{{ v.number }}</span>
+        <span><b>{{ v.note|default:"Saved version" }}</b><small>{{ v.editor.email }} · {{ v.created_at }}</small></span>
+      </div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

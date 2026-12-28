@@ -1,1 +1,16 @@
-{% extends "core/base.html" %}{% block title %}Resend confirmation · TaskForge{% endblock %}{% block content %}<section class="glass auth-card"><span class="eyebrow">ACCOUNT ACCESS</span><h1>Resend confirmation</h1><p class="muted">Enter the email address you used to register. You can request another link every five minutes.</p><form method="post">{% csrf_token %}<label>Email address<input type="email" name="email" required autocomplete="email"></label><button>Send confirmation</button></form><p><a href="{% url 'login' %}">Return to sign in</a></p></section>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}Resend confirmation · TaskForge{% endblock %}
+{% block content %}
+<section class="glass auth-card">
+  <span class="eyebrow">ACCOUNT ACCESS</span>
+  <h1>Resend confirmation</h1>
+  <p class="muted" style="margin:0 0 18px">Enter the email address you used to register. You can request another link every five minutes.</p>
+  <form method="post">
+    {% csrf_token %}
+    <label for="id_email" style="font-size:13px;font-weight:700;display:block;margin-bottom:6px">Email address</label>
+    <input id="id_email" type="email" name="email" required autocomplete="email" placeholder="you@company.com">
+    <button class="btn" style="margin-top:14px">Send confirmation</button>
+  </form>
+  <p class="small-text" style="margin:16px 0 0"><a href="{% url 'login' %}">← Return to sign in</a></p>
+</section>
+{% endblock %}

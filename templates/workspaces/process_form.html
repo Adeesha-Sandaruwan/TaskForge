@@ -1,1 +1,114 @@
-{% extends "core/base.html" %}{% block title %}{% if creating %}Document process{% else %}Edit {{ process.title }}{% endif %} · TaskForge{% endblock %}{% block content %}<div class="page-head"><a class="back" href="{% if process %}{% url 'process_detail' process.pk %}{% else %}{% url 'process_list' %}{% endif %}">← Process catalog</a><span class="eyebrow">PROCESS DOCUMENTATION</span><h1>{% if creating %}Describe how work happens{% else %}Edit process{% endif %}</h1><p class="muted">Capture the current state, including handoffs and exceptions. Changes are versioned.</p></div><form method="post" class="glass form-card process-form">{% csrf_token %}{{ form.non_field_errors }}<details open><summary>Identity and ownership</summary><div class="form-grid">{{ form.title.errors }}{{ form.title.label_tag }}{{ form.title }}{{ form.purpose.label_tag }}{{ form.purpose }}{{ form.team.label_tag }}{{ form.team }}{{ form.owner.label_tag }}{{ form.owner }}{{ form.lifecycle.label_tag }}{{ form.lifecycle }}{{ form.risk.label_tag }}{{ form.risk }}{{ form.data_classification.label_tag }}{{ form.data_classification }}{{ form.automation_state.label_tag }}{{ form.automation_state }}</div></details><details open><summary>Steps, tools, and handoffs</summary><p class="muted">Steps are a JSON list. Each step can name its owner and tool, for example <code>{"name":"Review request","owner":"Finance","tool":"Inbox"}</code>.</p>{{ form.steps_json.label_tag }}{{ form.steps_json }}{{ form.steps_json.errors }}<div id="step-editor" class="step-editor"></div><button type="button" class="button quiet" id="add-step">+ Add process step</button><div class="form-grid">{{ form.systems_text.label_tag }}{{ form.systems_text }}{{ form.inputs_text.label_tag }}{{ form.inputs_text }}{{ form.outputs_text.label_tag }}{{ form.outputs_text }}{{ form.handoffs_text.label_tag }}{{ form.handoffs_text }}{{ form.policies_text.label_tag }}{{ form.policies_text }}</div><label>Editable diagram source <small>Mermaid-style flow description saved with this version.</small>{{ form.diagram_source }}</label><div id="map-preview" class="flow-preview" aria-live="polite"></div></details><details open><summary>Volume, time, cost, and quality</summary><div class="form-grid">{% for field in form %}{% if field.name == 'weekly_volume' or field.name == 'cycle_minutes' or field.name == 'manual_minutes' or field.name == 'hourly_cost' or field.name == 'error_rate' or field.name == 'exception_rate' or field.name == 'approval_wait_minutes' or field.name == 'manual_entry_percent' %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}</div>{{ form.data_notes.label_tag }}{{ form.data_notes }}</details><label>Change note<input name="change_note" maxlength="240" placeholder="What changed and why?"></label><div class="form-actions"><a class="button quiet" href="{% if process %}{% url 'process_detail' process.pk %}{% else %}{% url 'process_list' %}{% endif %}">Cancel</a><button class="button">Save version</button></div></form><script>const stepInput=document.getElementById('id_steps_json'),preview=document.getElementById('map-preview'),editor=document.getElementById('step-editor');function readSteps(){try{return JSON.parse(stepInput.value||'[]')}catch{return []}}function sync(steps){stepInput.value=JSON.stringify(steps,null,2);render()}function render(){const steps=readSteps();editor.replaceChildren();preview.replaceChildren();steps.forEach((step,index)=>{const card=document.createElement('article');card.className='step-card';card.innerHTML='<span class="step-number">'+(index+1)+'</span>';for(const [key,label] of [['name','Step'],['owner','Owner / team'],['tool','Tool']]){const input=document.createElement('input');input.placeholder=label;input.value=step[key]||'';input.setAttribute('aria-label',label+' for step '+(index+1));input.addEventListener('input',()=>{const next=readSteps();next[index][key]=input.value;stepInput.value=JSON.stringify(next,null,2);renderMap(next)});card.append(input)}const remove=document.createElement('button');remove.type='button';remove.className='text-button';remove.textContent='Remove';remove.addEventListener('click',()=>sync(readSteps().filter((_,i)=>i!==index)));card.append(remove);editor.append(card);const node=document.createElement('div');node.className='flow-node';const title=document.createElement('b');title.textContent=step.name||'Unnamed step';node.append(title);if(step.owner||step.tool){const meta=document.createElement('small');meta.textContent=[step.owner,step.tool].filter(Boolean).join(' · ');node.append(meta)}preview.append(node);if(index<steps.length-1){const arrow=document.createElement('span');arrow.className='flow-arrow';arrow.textContent='↓';preview.append(arrow)}});if(!steps.length)preview.textContent='Add your first process step to preview the flow.'}function renderMap(steps){preview.replaceChildren();steps.forEach((step,index)=>{const node=document.createElement('div');node.className='flow-node';const title=document.createElement('b');title.textContent=step.name||'Unnamed step';node.append(title);if(step.owner||step.tool){const meta=document.createElement('small');meta.textContent=[step.owner,step.tool].filter(Boolean).join(' · ');node.append(meta)}preview.append(node);if(index<steps.length-1){const arrow=document.createElement('span');arrow.className='flow-arrow';arrow.textContent='↓';preview.append(arrow)}})}stepInput?.addEventListener('input',render);document.getElementById('add-step')?.addEventListener('click',()=>sync([...readSteps(),{name:'',owner:'',tool:''}]));render();</script>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}{% if creating %}Document process{% else %}Edit {{ process.title }}{% endif %} · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner">
+  <div class="page-banner-left">
+    <span class="page-banner-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Process Documentation</span>
+      <h1>{% if creating %}Describe how work happens{% else %}Edit process{% endif %}</h1>
+      <p>Capture the current state, steps, systems, and metrics. Every save creates a new revision.</p>
+    </div>
+  </div>
+  <div class="page-banner-actions">
+    <a class="btn btn-glass" href="{% if process %}{% url 'process_detail' process.pk %}{% else %}{% url 'process_list' %}{% endif %}">← Back</a>
+  </div>
+</section>
+
+<form method="post" class="glass form-card process-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+
+  <details open>
+    <summary>Identity and ownership</summary>
+    <div class="form-grid" style="margin-top:14px">
+      <div>{{ form.title.errors }}{{ form.title.label_tag }}{{ form.title }}</div>
+      <div>{{ form.team.label_tag }}{{ form.team }}</div>
+      <div class="full">{{ form.purpose.label_tag }}{{ form.purpose }}</div>
+      <div>{{ form.owner.label_tag }}{{ form.owner }}</div>
+      <div>{{ form.lifecycle.label_tag }}{{ form.lifecycle }}</div>
+      <div>{{ form.risk.label_tag }}{{ form.risk }}</div>
+      <div>{{ form.data_classification.label_tag }}{{ form.data_classification }}</div>
+      <div>{{ form.automation_state.label_tag }}{{ form.automation_state }}</div>
+    </div>
+  </details>
+
+  <details open>
+    <summary>Steps, tools, and handoffs</summary>
+    <p class="muted small-text" style="margin-top:10px">Use the visual step editor below or edit the JSON directly, e.g. <code>{"name":"Review request","owner":"Finance","tool":"Inbox"}</code>.</p>
+    <div id="step-editor" class="step-editor"></div>
+    <button type="button" class="btn btn-soft btn-sm" id="add-step">+ Add process step</button>
+    <div id="map-preview" class="flow-preview" aria-live="polite" style="margin-top:10px"></div>
+
+    <div style="margin-top:12px">{{ form.steps_json.label_tag }}{{ form.steps_json }}{{ form.steps_json.errors }}</div>
+    <div class="form-grid" style="margin-top:14px">
+      <div>{{ form.systems_text.label_tag }}{{ form.systems_text }}</div>
+      <div>{{ form.inputs_text.label_tag }}{{ form.inputs_text }}</div>
+      <div>{{ form.outputs_text.label_tag }}{{ form.outputs_text }}</div>
+      <div>{{ form.handoffs_text.label_tag }}{{ form.handoffs_text }}</div>
+      <div class="full">{{ form.policies_text.label_tag }}{{ form.policies_text }}</div>
+    </div>
+    <label style="margin-top:14px">Editable diagram source <small>Mermaid-style flow description saved with this version.</small>{{ form.diagram_source }}</label>
+  </details>
+
+  <details open>
+    <summary>Volume, time, cost, and quality</summary>
+    <div class="form-grid" style="margin-top:14px">
+      {% for field in form %}
+        {% if field.name == 'weekly_volume' or field.name == 'cycle_minutes' or field.name == 'manual_minutes' or field.name == 'hourly_cost' or field.name == 'error_rate' or field.name == 'exception_rate' or field.name == 'approval_wait_minutes' or field.name == 'manual_entry_percent' %}
+          <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <div style="margin-top:12px">{{ form.data_notes.label_tag }}{{ form.data_notes }}</div>
+  </details>
+
+  <label style="margin-top:14px">Change note
+    <input name="change_note" maxlength="240" placeholder="What changed and why?">
+  </label>
+
+  <div class="form-actions">
+    <a class="btn btn-glass" href="{% if process %}{% url 'process_detail' process.pk %}{% else %}{% url 'process_list' %}{% endif %}">Cancel</a>
+    <button class="btn">Save version</button>
+  </div>
+</form>
+
+<script>
+const stepInput=document.getElementById('id_steps_json'),preview=document.getElementById('map-preview'),editor=document.getElementById('step-editor');
+function readSteps(){try{return JSON.parse(stepInput.value||'[]')}catch{return []}}
+function sync(steps){stepInput.value=JSON.stringify(steps,null,2);render()}
+function render(){
+  const steps=readSteps();editor.replaceChildren();preview.replaceChildren();
+  steps.forEach((step,index)=>{
+    const card=document.createElement('article');card.className='step-card';
+    card.innerHTML='<span class="step-number">'+(index+1)+'</span>';
+    for(const [key,label] of [['name','Step'],['owner','Owner / team'],['tool','Tool']]){
+      const input=document.createElement('input');input.placeholder=label;input.value=step[key]||'';
+      input.setAttribute('aria-label',label+' for step '+(index+1));
+      input.addEventListener('input',()=>{const next=readSteps();next[index][key]=input.value;stepInput.value=JSON.stringify(next,null,2);renderMap(next)});
+      card.append(input);
+    }
+    const remove=document.createElement('button');remove.type='button';remove.className='text-button';remove.textContent='Remove';
+    remove.addEventListener('click',()=>sync(readSteps().filter((_,i)=>i!==index)));
+    card.append(remove);editor.append(card);
+  });
+  renderMap(steps);
+}
+function renderMap(steps){
+  preview.replaceChildren();
+  if(!steps.length){preview.textContent='Add your first process step to preview the flow.';return}
+  steps.forEach((step,index)=>{
+    const node=document.createElement('div');node.className='flow-node';
+    const title=document.createElement('b');title.textContent=step.name||'Unnamed step';node.append(title);
+    if(step.owner||step.tool){const meta=document.createElement('small');meta.textContent=[step.owner,step.tool].filter(Boolean).join(' · ');node.append(meta)}
+    preview.append(node);
+    if(index<steps.length-1){const arrow=document.createElement('span');arrow.className='flow-arrow';arrow.textContent='→';preview.append(arrow)}
+  });
+}
+stepInput?.addEventListener('input',render);
+document.getElementById('add-step')?.addEventListener('click',()=>sync([...readSteps(),{name:'',owner:'',tool:''}]));
+render();
+</script>
+{% endblock %}

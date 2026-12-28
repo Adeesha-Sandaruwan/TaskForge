@@ -1,1 +1,106 @@
-{% extends "core/base.html" %}{% block title %}Business profile · TaskForge{% endblock %}{% block content %}<div class="page-head"><a class="back" href="{% url 'workspace_dashboard' %}">← Dashboard</a><span class="eyebrow">WORKSPACE SETUP</span><h1 data-si="ඔබේ ව්‍යාපාරය ගැන කියන්න">Tell us about your business</h1><p class="muted">This helps tailor your workspace. You can change these details any time.</p></div><form method="post" class="glass form-card">{% csrf_token %}<div class="form-grid"><label data-si="සමාගමේ නම">Company or workspace name<input name="name" maxlength="160" required value="{{ workspace.name }}"></label><label data-si="කර්මාන්තය">Industry<input name="industry" maxlength="120" value="{{ workspace.industry }}" placeholder="e.g. Retail, logistics, healthcare"></label><label data-si="සමාගමේ ප්‍රමාණය">Company size<select name="company_size"><option value="">Select size</option>{% for value,label in sizes %}<option value="{{ value }}" {% if workspace.company_size == value %}selected{% endif %}>{{ label }} people</option>{% endfor %}</select></label><label data-si="මෙහෙයුම් කලාප">Operating regions<input name="regions" value="{{ workspace.regions|join:', ' }}" placeholder="Sri Lanka, APAC"></label><label data-si="වැඩ කරන වේලාවන්">Working hours<input name="working_hours" value="{{ workspace.working_hours }}" placeholder="Mon–Fri, 9:00–17:00"></label><label>Currency for estimates<select name="currency_code"><option value="LKR" {% if workspace.currency_code == "LKR" %}selected{% endif %}>LKR — Sri Lankan rupee</option><option value="USD" {% if workspace.currency_code == "USD" %}selected{% endif %}>USD — US dollar</option><option value="EUR" {% if workspace.currency_code == "EUR" %}selected{% endif %}>EUR — euro</option><option value="GBP" {% if workspace.currency_code == "GBP" %}selected{% endif %}>GBP — pound sterling</option><option value="AUD" {% if workspace.currency_code == "AUD" %}selected{% endif %}>AUD — Australian dollar</option></select></label><label data-si="වේලා කලාපය">Timezone<input name="timezone" value="{{ workspace.timezone }}" placeholder="Asia/Colombo"></label><fieldset><legend>Workspace languages</legend><label class="check"><input type="checkbox" name="languages" value="en" {% if 'en' in workspace.languages %}checked{% endif %}> English</label><label class="check"><input type="checkbox" name="languages" value="si" {% if 'si' in workspace.languages %}checked{% endif %}> සිංහල</label></fieldset><label data-si="වෙළඳ නාමයේ වර්ණය">Brand color<input type="color" name="brand_color" value="{{ workspace.brand_color }}"></label><label class="full" data-si="ව්‍යාපාර අරමුණු">Business goals <small>One goal per line</small><textarea name="business_goals" rows="4">{{ workspace.business_goals|join:'\n' }}</textarea></label></div><div class="form-actions"><a class="button quiet" href="{% url 'workspace_dashboard' %}">Cancel</a><button class="button" data-si="පැතිකඩ සුරකින්න">Save profile</button></div></form>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}Company profile · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner">
+  <div class="page-banner-left">
+    <span class="page-banner-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Workspace / Company</span>
+      <h1 data-si="ඔබේ ව්‍යාපාරය ගැන කියන්න">Tell us about your business</h1>
+      <p>Keep company context, regions, currency, and goals up to date so assessments and AI drafts stay relevant.</p>
+    </div>
+  </div>
+  <div class="page-banner-actions">
+    <a class="btn btn-glass" href="{% url 'workspace_dashboard' %}">← Overview</a>
+  </div>
+</section>
+
+<div class="dash-grid-business">
+  <form method="post" class="glass form-card">
+    {% csrf_token %}
+    <div class="panel-title">
+      <div>
+        <span class="panel-eyebrow">Company Identity</span>
+        <h2>Workspace details</h2>
+      </div>
+      <span class="badge {% if workspace.onboarding_complete %}badge--active{% else %}badge--pending{% endif %}">
+        {% if workspace.onboarding_complete %}Profile complete{% else %}Setup in progress{% endif %}
+      </span>
+    </div>
+
+    <div class="form-grid">
+      <label data-si="සමාගමේ නම">Company or workspace name
+        <input name="name" maxlength="160" required value="{{ workspace.name }}" placeholder="e.g. Acme Operations">
+      </label>
+      <label data-si="කර්මාන්තය">Industry
+        <input name="industry" maxlength="120" value="{{ workspace.industry }}" placeholder="e.g. Retail, logistics, healthcare">
+      </label>
+      <label data-si="සමාගමේ ප්‍රමාණය">Company size
+        <select name="company_size">
+          <option value="">Select size</option>
+          {% for value,label in sizes %}
+            <option value="{{ value }}" {% if workspace.company_size == value %}selected{% endif %}>{{ label }} people</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label data-si="මෙහෙයුම් කලාප">Operating regions
+        <input name="regions" value="{{ workspace.regions|join:', ' }}" placeholder="Sri Lanka, APAC">
+      </label>
+      <label data-si="වැඩ කරන වේලාවන්">Working hours
+        <input name="working_hours" value="{{ workspace.working_hours }}" placeholder="Mon–Fri, 9:00–17:00">
+      </label>
+      <label>Currency for estimates
+        <select name="currency_code">
+          <option value="LKR" {% if workspace.currency_code == "LKR" %}selected{% endif %}>LKR — Sri Lankan rupee</option>
+          <option value="USD" {% if workspace.currency_code == "USD" %}selected{% endif %}>USD — US dollar</option>
+          <option value="EUR" {% if workspace.currency_code == "EUR" %}selected{% endif %}>EUR — euro</option>
+          <option value="GBP" {% if workspace.currency_code == "GBP" %}selected{% endif %}>GBP — pound sterling</option>
+          <option value="AUD" {% if workspace.currency_code == "AUD" %}selected{% endif %}>AUD — Australian dollar</option>
+        </select>
+      </label>
+      <label data-si="වේලා කලාපය">Timezone
+        <input name="timezone" value="{{ workspace.timezone }}" placeholder="Asia/Colombo">
+      </label>
+      <label data-si="වෙළඳ නාමයේ වර්ණය">Brand color
+        <input type="color" name="brand_color" value="{{ workspace.brand_color }}">
+      </label>
+      <fieldset class="full">
+        <legend>Workspace languages</legend>
+        <label class="check"><input type="checkbox" name="languages" value="en" {% if 'en' in workspace.languages %}checked{% endif %}> English</label>
+        <label class="check"><input type="checkbox" name="languages" value="si" {% if 'si' in workspace.languages %}checked{% endif %}> සිංහල</label>
+      </fieldset>
+      <label class="full" data-si="ව්‍යාපාර අරමුණු">Business goals <small>One goal per line</small>
+        <textarea name="business_goals" rows="4" placeholder="Reduce manual invoice entry by 60%&#10;Speed up customer onboarding">{{ workspace.business_goals|join:'\n' }}</textarea>
+      </label>
+    </div>
+
+    <div class="form-actions">
+      <a class="btn btn-glass" href="{% url 'workspace_dashboard' %}">Cancel</a>
+      <button class="btn" data-si="පැතිකඩ සුරකින්න">Save profile</button>
+    </div>
+  </form>
+
+  <aside style="display:flex;flex-direction:column;gap:16px">
+    <section class="glass-panel">
+      <span class="panel-eyebrow">Completion Checklist</span>
+      <h2 style="margin-bottom:12px">Profile readiness</h2>
+      <div class="table-row"><span class="badge {% if workspace.industry %}badge--active{% else %}badge--neutral{% endif %}">{% if workspace.industry %}Done{% else %}Todo{% endif %}</span><span>Industry</span></div>
+      <div class="table-row"><span class="badge {% if workspace.company_size %}badge--active{% else %}badge--neutral{% endif %}">{% if workspace.company_size %}Done{% else %}Todo{% endif %}</span><span>Company size</span></div>
+      <div class="table-row"><span class="badge {% if workspace.regions %}badge--active{% else %}badge--neutral{% endif %}">{% if workspace.regions %}Done{% else %}Todo{% endif %}</span><span>Operating regions</span></div>
+      <div class="table-row"><span class="badge {% if workspace.business_goals %}badge--active{% else %}badge--neutral{% endif %}">{% if workspace.business_goals %}Done{% else %}Todo{% endif %}</span><span>Business goals</span></div>
+    </section>
+
+    <section class="glass-panel">
+      <span class="panel-eyebrow">Quick Summary</span>
+      <h2 style="margin-bottom:12px">{{ workspace.name }}</h2>
+      <dl class="facts">
+        <dt>Currency</dt><dd>{{ workspace.currency_code }}</dd>
+        <dt>Timezone</dt><dd>{{ workspace.timezone }}</dd>
+        <dt>Brand accent</dt><dd><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:14px;height:14px;border-radius:4px;background:{{ workspace.brand_color }};display:inline-block;border:1px solid var(--line-strong)"></span>{{ workspace.brand_color }}</span></dd>
+      </dl>
+    </section>
+  </aside>
+</div>
+{% endblock %}

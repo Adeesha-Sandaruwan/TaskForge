@@ -1,1 +1,47 @@
-{% extends "core/base.html" %}{% block title %}Compare opportunities · TaskForge{% endblock %}{% block content %}<div class="page-head"><a class="back" href="{% url 'opportunity_list' %}">← Opportunities</a><span class="eyebrow">SIDE-BY-SIDE REVIEW</span><h1>Compare candidates</h1><p class="muted">Use score components and prerequisites with your judgment.</p></div><section class="glass form-card"><div class="comparison-grid">{% for item in opportunities %}<article class="compare-card"><span class="eyebrow">{{ item.process.team|default:"UNASSIGNED" }}</span><h2>{{ item.title }}</h2><div class="score-large">{{ item.score }}<small>/100</small></div><dl class="facts"><dt>Annual hours saved</dt><dd>{{ item.estimated_hours_saved_year }}</dd><dt>Annual value estimate</dt><dd>{{ item.estimated_annual_value }} {{ current.workspace.currency_code }}</dd><dt>Implementation cost</dt><dd>{{ item.implementation_cost }} {{ current.workspace.currency_code }}</dd><dt>Monthly run cost</dt><dd>{{ item.monthly_run_cost }} {{ current.workspace.currency_code }}</dd><dt>Time to value</dt><dd>{{ item.time_to_value_days }} days</dd><dt>Readiness / effort / risk</dt><dd>{{ item.readiness_score }} / {{ item.effort_score }} / {{ item.risk_score }}</dd><dt>Human-led</dt><dd>{% if item.human_led %}Yes{% else %}No{% endif %}</dd></dl><a href="{% url 'opportunity_detail' item.pk %}">Review assumptions →</a></article>{% empty %}<p>Select at least one candidate from the opportunities page.</p>{% endfor %}</div></section>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}Compare opportunities · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--violet">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--violet">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Side-by-Side Review</span>
+      <h1>Compare candidates</h1>
+      <p>Evaluate score components, costs, payback speed, and prerequisites together.</p>
+    </div>
+  </div>
+  <div class="page-banner-actions">
+    <a class="btn btn-glass" href="{% url 'opportunity_list' %}">← Opportunities</a>
+  </div>
+</section>
+
+<section class="glass-panel">
+  <div class="comparison-grid">
+    {% for item in opportunities %}
+      <article class="compare-card">
+        <span class="eyebrow">{{ item.process.team|default:"UNASSIGNED" }}</span>
+        <h2 style="font-size:18px">{{ item.title }}</h2>
+        <div class="score-large" style="width:fit-content">{{ item.score }}<small>/100</small></div>
+        <dl class="facts">
+          <dt>Annual hours saved</dt><dd>{{ item.estimated_hours_saved_year }}</dd>
+          <dt>Annual value</dt><dd>{{ item.estimated_annual_value }} {{ current.workspace.currency_code }}</dd>
+          <dt>Implementation</dt><dd>{{ item.implementation_cost }} {{ current.workspace.currency_code }}</dd>
+          <dt>Monthly run cost</dt><dd>{{ item.monthly_run_cost }} {{ current.workspace.currency_code }}</dd>
+          <dt>Time to value</dt><dd>{{ item.time_to_value_days }} days</dd>
+          <dt>R / E / Risk</dt><dd>{{ item.readiness_score }} / {{ item.effort_score }} / {{ item.risk_score }}</dd>
+          <dt>Human-led</dt><dd>{% if item.human_led %}<span class="badge badge--warning">Yes</span>{% else %}<span class="badge badge--active">No</span>{% endif %}</dd>
+        </dl>
+        <a class="btn btn-soft btn-sm" href="{% url 'opportunity_detail' item.pk %}" style="margin-top:auto">Review assumptions →</a>
+      </article>
+    {% empty %}
+      <div class="empty-state" style="grid-column:1/-1">
+        <h2>No candidates selected</h2>
+        <p>Select up to 4 candidates from the opportunities list to compare them side-by-side.</p>
+        <a class="btn" href="{% url 'opportunity_list' %}">Choose candidates</a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

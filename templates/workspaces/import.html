@@ -1,2 +1,104 @@
-{% extends "core/base.html" %}{% load workspace_tags %}{% block title %}Import data · TaskForge{% endblock %}{% block content %}<div class="page-head"><a class="back" href="{% url 'workspace_dashboard' %}">← Dashboard</a><span class="eyebrow">DATA INTAKE</span><h1>Bring your data along</h1><p class="muted">Preview and validate a CSV before adding it to your workspace. Max 2 MB and 1,000 rows.</p></div><section class="glass form-card"><form method="post" enctype="multipart/form-data" class="upload-box">{% csrf_token %}<span class="icon">⇧</span><h2>Choose a CSV file</h2><p class="muted">UTF-8 CSV or XLSX spreadsheet with a header row</p><p><a href="{% url 'workspace_import_sample' %}">Download sample process CSV</a></p><label>Import target<select name="target"><option value="business_data">Store as workspace data</option><option value="process_catalog">Create process catalog entries</option></select></label><input type="file" name="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required><button class="button">Preview import</button></form></section>{% if batch %}<section class="glass form-card"><span class="eyebrow">IMPORT PREVIEW</span><h2>{{ batch.filename }}</h2><p>{{ batch.valid_count }} usable of {{ batch.row_count }} rows · {{ batch.headers|length }} columns</p>{% if batch.errors %}<div class="notice"><b>Data quality notes</b>{% for error in batch.errors %}<p>Row {{ error.row }}: {{ error.message }}</p>{% endfor %}</div>{% endif %}<div class="table-wrap"><table><thead><tr>{% for h in batch.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>{% for row in batch.preview_rows %}<tr>{% for h in batch.headers %}<td>{{ row|get_item:h|default:"—" }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div><form method="post" action="{% url 'workspace_import_confirm' batch.pk %}">{% csrf_token %}<button class="button">{% if batch.target == 'process_catalog' %}Add {{ batch.valid_count }} processes to catalog{% else %}Save validated import{% endif %}</button></form></section>{% endif %}<section class="glass form-card"><h2>Recent imports</h2>{% for b in batches %}<div class="table-row"><b>{{ b.filename }}</b><span>{{ b.valid_count }} rows</span><small>{% if b.committed_at %}Saved{% else %}Preview{% endif %}</small></div>{% empty %}<p class="muted">No imports yet.</p>{% endfor %}</section>{% endblock %}
+{% extends "core/base.html" %}
+{% load workspace_tags %}
+{% block title %}Import data · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--cyan">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--sky">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Data / Intake</span>
+      <h1>Bring your data along</h1>
+      <p>Preview, validate, and import CSV or XLSX spreadsheets into your workspace or process catalog. Max 2 MB and 1,000 rows.</p>
+    </div>
+  </div>
+  <div class="page-banner-actions">
+    <a class="btn btn-glass" href="{% url 'workspace_import_sample' %}">↓ Sample process CSV</a>
+  </div>
+</section>
 
+<section class="glass form-card">
+  <form method="post" enctype="multipart/form-data" class="upload-box">
+    {% csrf_token %}
+    <span class="upload-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    </span>
+    <h2>Choose a CSV or XLSX file</h2>
+    <p class="muted" style="margin:0">UTF-8 CSV or Excel workbook with a unique header row</p>
+    <label style="width:100%;max-width:360px;text-align:left">Import target
+      <select name="target">
+        <option value="business_data">Store as workspace data</option>
+        <option value="process_catalog">Create process catalog entries</option>
+      </select>
+    </label>
+    <input type="file" name="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+    <button class="btn">Preview import</button>
+  </form>
+</section>
+
+{% if batch %}
+<section class="glass-panel">
+  <div class="panel-title">
+    <div>
+      <span class="panel-eyebrow">Import Preview</span>
+      <h2>{{ batch.filename }}</h2>
+    </div>
+    <div class="head-actions">
+      <span class="badge badge--active">{{ batch.valid_count }} valid</span>
+      <span class="badge badge--neutral">{{ batch.row_count }} total rows</span>
+      <span class="badge badge--violet">{{ batch.headers|length }} columns</span>
+    </div>
+  </div>
+
+  {% if batch.errors %}
+    <div class="notice notice--warning">
+      <b>Data quality notes</b>
+      {% for error in batch.errors %}<p style="margin:4px 0 0;font-size:13px">Row {{ error.row }}: {{ error.message }}</p>{% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr>{% for h in batch.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in batch.preview_rows %}
+          <tr>{% for h in batch.headers %}<td>{{ row|get_item:h|default:"—" }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <form method="post" action="{% url 'workspace_import_confirm' batch.pk %}" class="form-actions" style="border-top:0;padding-top:6px;margin-top:8px">
+    {% csrf_token %}
+    <button class="btn btn-success">
+      {% if batch.target == 'process_catalog' %}Add {{ batch.valid_count }} processes to catalog{% else %}Save validated import{% endif %}
+    </button>
+  </form>
+</section>
+{% endif %}
+
+<section class="glass-panel">
+  <div class="panel-title">
+    <div>
+      <span class="panel-eyebrow">History</span>
+      <h2>Recent imports</h2>
+    </div>
+  </div>
+  {% for b in batches %}
+    <div class="table-row">
+      <span class="process-badge" style="width:36px;height:36px;border-radius:11px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </span>
+      <span><b>{{ b.filename }}</b><small>{{ b.valid_count }} rows · {{ b.created_at|date:"M j, Y H:i" }}</small></span>
+      <span class="badge {% if b.committed_at %}badge--active{% else %}badge--pending{% endif %}">
+        {% if b.committed_at %}Saved{% else %}Preview{% endif %}
+      </span>
+    </div>
+  {% empty %}
+    <div class="empty-state" style="padding:28px 16px">
+      <p style="margin:0">No imports yet. Upload a CSV or download the sample above to try it.</p>
+    </div>
+  {% endfor %}
+</section>
+{% endblock %}

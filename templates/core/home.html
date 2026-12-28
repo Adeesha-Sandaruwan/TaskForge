@@ -1,2 +1,56 @@
-﻿<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TaskForge — Business automation</title><style>body{font:16px/1.6 system-ui,sans-serif;margin:0;background:#f6f7f8;color:#18222b}main{max-width:760px;margin:12vh auto;padding:32px}p{color:#52616b}.tag{color:#236b55;font-weight:700;text-transform:uppercase;letter-spacing:.08em}</style></head><body><main><div class="tag">Business automation workspace</div><h1>Make your business run smoother.</h1><p>TaskForge is being prepared to help teams map their work, find worthwhile automation opportunities, and build reliable workflows with AI assistance.</p><p>Your workspace foundation is ready. Business setup and process discovery are the first product steps.</p></main></body></html>
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}TaskForge — Business automation workspace{% endblock %}
+{% block content %}
+<section class="landing-hero">
+  <div>
+    <span class="crumb-pill">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2 14.5 9.5 22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>
+      Business automation workspace
+    </span>
+    <h1><span class="text-gradient">Make your business run smoother.</span></h1>
+    <p>Map how work gets done, score worthwhile automation opportunities, draft SOPs with governed AI, and launch reliable human-reviewed workflows in one luminous workspace.</p>
+    <div class="head-actions">
+      <a class="btn" href="{% url 'signup' %}">Get started free →</a>
+      <a class="btn btn-glass" href="{% url 'login' %}">Sign in</a>
+    </div>
+  </div>
+  <div class="landing-visual">
+    <img src="{% static 'core/img/hero-glass.jpg' %}" alt="TaskForge frosted glass workspace preview" style="width:100%;height:auto;display:block">
+  </div>
+</section>
+
+<section class="landing-features">
+  <article class="feature-card feature-card--blue">
+    <span class="kpi-icon kpi-icon--blue" style="width:44px;height:44px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4M17.5 10v4M6.5 10v7.5H14"/></svg>
+    </span>
+    <h3>Process Discovery</h3>
+    <p>Document steps, owners, systems, and bottlenecks with full version history.</p>
+  </article>
+
+  <article class="feature-card feature-card--violet">
+    <span class="kpi-icon kpi-icon--violet" style="width:44px;height:44px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 14.5 9.5 22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>
+    </span>
+    <h3>ROI Scoring</h3>
+    <p>Turn operating metrics into transparent automation candidates and side-by-side comparisons.</p>
+  </article>
+
+  <article class="feature-card feature-card--sky">
+    <span class="kpi-icon kpi-icon--sky" style="width:44px;height:44px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
+    </span>
+    <h3>Governed AI Copilot</h3>
+    <p>Draft SOPs and summaries from approved documents with citations and human review queues.</p>
+  </article>
+
+  <article class="feature-card feature-card--mint">
+    <span class="kpi-icon kpi-icon--mint" style="width:44px;height:44px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    </span>
+    <h3>Safe Automations</h3>
+    <p>Visual workflow studio with simulations, multi-step approvals, webhooks, and emergency stops.</p>
+  </article>
+</section>
+{% endblock %}

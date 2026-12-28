@@ -1,1 +1,42 @@
-{% extends "core/base.html" %}{% block title %}Workflow versions · TaskForge{% endblock %}{% block content %}<div class="page-head"><span class="eyebrow">VERSION HISTORY</span><h1>{{ workflow.name }} versions</h1><p>Older versions are never overwritten. Restoring makes a new draft version.</p></div><section class="panel">{% for v in versions %}<article class="review-card"><h2>Version {{ v.number }}</h2><p>{{ v.note }} · {{ v.editor.email }} · {{ v.created_at }}</p><pre>{{ v.definition|pprint }}</pre>{% if not forloop.first %}<form method="post" action="{% url 'workflow_version_restore' workflow.pk v.pk %}">{% csrf_token %}<button class="button quiet">Restore as new draft</button></form>{% endif %}</article>{% endfor %}</section>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}Workflow versions · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--violet">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--violet">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Version History</span>
+      <h1>{{ workflow.name }} versions</h1>
+      <p>Older versions are immutable. Restoring always creates a new draft version.</p>
+    </div>
+  </div>
+  <div class="page-banner-actions">
+    <a class="btn btn-glass" href="{% url 'workflow_detail' workflow.pk %}">← Back to workflow</a>
+  </div>
+</section>
+
+{% include "core/components/automations_subnav.html" %}
+
+<section class="glass-panel">
+  {% for v in versions %}
+    <article class="review-card review-card--stack">
+      <div class="detail-heading" style="margin-bottom:8px">
+        <div>
+          <span class="badge badge--violet">Version {{ v.number }}</span>
+          <b style="margin-left:8px">{{ v.note|default:"Saved version" }}</b>
+          <small class="muted" style="display:block;margin-top:3px">{{ v.editor.email }} · {{ v.created_at }}</small>
+        </div>
+        {% if not forloop.first %}
+          <form method="post" action="{% url 'workflow_version_restore' workflow.pk v.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-soft btn-sm">Restore as new draft</button>
+          </form>
+        {% endif %}
+      </div>
+      <pre>{{ v.definition|pprint }}</pre>
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}

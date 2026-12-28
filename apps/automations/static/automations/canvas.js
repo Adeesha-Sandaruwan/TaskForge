@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
  const editor=document.getElementById('id_definition_text'), root=document.getElementById('workflow-canvas');
  if(!editor||!root)return;
  let steps;try{steps=JSON.parse(editor.value||'[]')}catch{steps=[]}
@@ -33,7 +33,7 @@
      section.append(card);
      if(['condition','branch'].includes(step.type)){step.then=step.then||[];step.else=step.else||[];drawList(step.then,card,'If yes',depth+1);drawList(step.else,card,'If no',depth+1)}
      if(step.type==='loop'){step.body=step.body||[];drawList(step.body,card,'For each item',depth+1)}
-     if(i<list.length-1)section.append(el('div','↓ Next step'));
+     if(i<list.length-1)section.append((()=>{const d=el('div','↓ Next step');d.className='canvas-next';return d})());
    });
    const picker=el('select');Object.entries(types).forEach(([k,v])=>{const o=el('option',v);o.value=k;picker.append(o)});
    section.append(picker,button('Add step',()=>{list.push({type:picker.value,name:types[picker.value]});save();draw()}));

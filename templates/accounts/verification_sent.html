@@ -1,1 +1,22 @@
-{% extends "core/base.html" %}{% block title %}Verify your email · TaskForge{% endblock %}{% block content %}<section class="glass auth-card"><span class="eyebrow">ONE LAST STEP</span><h1>Check your inbox</h1><p class="muted">If an unverified account exists for <b>{{ email }}</b>, a confirmation message has been sent.</p>{% if dev_confirmation_url %}<div class="notice"><b>Local development confirmation</b><p>SMTP is not configured, so the development server logs the email instead. Use this link to confirm your account:</p><p><a class="button" href="{{ dev_confirmation_url }}">Confirm email address</a></p></div>{% else %}<p class="muted">If you do not receive it, check spam or configure SMTP in the environment.</p>{% endif %}<a href="{% url 'resend_verification' %}">Resend confirmation</a></section>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}Verify your email · TaskForge{% endblock %}
+{% block content %}
+<section class="glass auth-card" style="text-align:center">
+  <div class="empty-icon" style="margin-bottom:16px">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-10 6L2 7"/></svg>
+  </div>
+  <span class="eyebrow">ONE LAST STEP</span>
+  <h1>Check your inbox</h1>
+  <p class="muted">If an unverified account exists for <b>{{ email }}</b>, a confirmation message has been sent.</p>
+  {% if dev_confirmation_url %}
+    <div class="notice" style="text-align:left">
+      <b>Local development confirmation</b>
+      <p style="margin:6px 0 12px;font-size:13px">SMTP is not configured, so the development server logs the email instead. Use this link to confirm your account:</p>
+      <a class="btn" href="{{ dev_confirmation_url }}" style="width:100%">Confirm email address</a>
+    </div>
+  {% else %}
+    <p class="muted small-text">If you do not receive it, check spam or configure SMTP in the environment.</p>
+  {% endif %}
+  <p style="margin:16px 0 0"><a class="btn btn-glass btn-sm" href="{% url 'resend_verification' %}">Resend confirmation</a></p>
+</section>
+{% endblock %}

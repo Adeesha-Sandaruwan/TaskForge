@@ -1,2 +1,66 @@
-{% extends "core/base.html" %}{% block title %}AI knowledge · TaskForge{% endblock %}{% block content %}<div class="page-head"><span class="eyebrow">APPROVED KNOWLEDGE</span><h1>Knowledge sources</h1><p>Only sources explicitly approved for AI use are retrieved. Upload text-based files up to 512 KB.</p></div><form method="post" enctype="multipart/form-data" class="form-card">{% csrf_token %}{{ form.as_p }}<button class="button">Save source</button></form><section class="panel" style="margin-top:20px"><h2>Workspace sources</h2>{% for doc in documents %}<article class="review-card" id="knowledge-{{ doc.pk }}"><strong>{{ doc.title }}</strong><p class="muted">{{ doc.get_classification_display }} · {{ doc.source_filename|default:"Pasted text" }} · {% if doc.approved_for_ai %}Approved for AI{% else %}Not shared with AI{% endif %}</p><form method="post" action="{% url 'ai_knowledge_approval' doc.pk %}">{% csrf_token %}<button class="button quiet">{% if doc.approved_for_ai %}Revoke approval{% else %}Approve for AI{% endif %}</button></form></article>{% empty %}<p>No knowledge sources yet.</p>{% endfor %}</section>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}AI knowledge · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--emerald">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--mint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Approved Knowledge</span>
+      <h1>Knowledge sources</h1>
+      <p>Only sources explicitly approved for AI use are retrieved. Upload text-based files up to 512 KB.</p>
+    </div>
+  </div>
+</section>
 
+{% include "core/components/ai_subnav.html" %}
+
+<div class="dash-grid-business">
+  <section class="glass-panel">
+    <div class="panel-title">
+      <div>
+        <span class="panel-eyebrow">Library</span>
+        <h2>Workspace sources</h2>
+      </div>
+      <span class="badge">{{ documents|length }} record{{ documents|length|pluralize }}</span>
+    </div>
+    {% for doc in documents %}
+      <article class="review-card" id="knowledge-{{ doc.pk }}">
+        <span class="process-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </span>
+        <div class="catalog-main">
+          <b>{{ doc.title }}</b>
+          <p class="muted" style="margin:3px 0 0">{{ doc.get_classification_display }} · {{ doc.source_filename|default:"Pasted text" }}</p>
+          <div class="chips">
+            <span class="badge {% if doc.approved_for_ai %}badge--active{% else %}badge--neutral{% endif %}">
+              {% if doc.approved_for_ai %}Approved for AI{% else %}Not shared with AI{% endif %}
+            </span>
+          </div>
+        </div>
+        <form method="post" action="{% url 'ai_knowledge_approval' doc.pk %}">
+          {% csrf_token %}
+          <button class="btn {% if doc.approved_for_ai %}btn-glass{% else %}btn-success{% endif %} btn-sm">
+            {% if doc.approved_for_ai %}Revoke{% else %}Approve{% endif %}
+          </button>
+        </form>
+      </article>
+    {% empty %}
+      <div class="empty-state" style="padding:32px 16px">
+        <p style="margin:0">No knowledge sources yet. Add your first policy, SOP, or reference document.</p>
+      </div>
+    {% endfor %}
+  </section>
+
+  <form method="post" enctype="multipart/form-data" class="glass form-card" style="height:fit-content">
+    {% csrf_token %}
+    <span class="panel-eyebrow">Add Material</span>
+    <h2 style="margin:2px 0 12px">Upload or paste source</h2>
+    {{ form.as_p }}
+    <div class="form-actions">
+      <button class="btn">Save source</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

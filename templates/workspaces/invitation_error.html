@@ -1,0 +1,16 @@
+{% extends "core/base.html" %}
+{% block title %}Invitation unavailable · TaskForge{% endblock %}
+{% block content %}
+<section class="glass auth-card" style="text-align:center">
+  <span class="eyebrow">ACCESS CHECK</span>
+  <h1>{% if expired %}Invitation expired{% else %}Wrong account{% endif %}</h1>
+  <p class="muted">
+    {% if expired %}
+      This invitation link has expired or was already used. Ask a workspace admin to send a fresh invite.
+    {% else %}
+      Please sign in with the exact email address this invitation was sent to.
+    {% endif %}
+  </p>
+  <a class="btn" href="{% url 'workspace_dashboard' %}" style="margin-top:14px">Go to dashboard</a>
+</section>
+{% endblock %}

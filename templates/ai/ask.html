@@ -1,1 +1,52 @@
-{% extends "core/base.html" %}{% block title %}Ask AI · TaskForge{% endblock %}{% block content %}<div class="page-head"><span class="eyebrow">AI COPILOT</span><h1>Ask about your business</h1><p>Only approved sources from this workspace are included. AI output is saved as a draft for review.</p></div><form method="post" class="form-card">{% csrf_token %}<label for="purpose">Draft type</label><select name="purpose" id="purpose"><option value="question">Question and answer</option><option value="summary">Summarize documents</option><option value="sop">Draft SOP</option><option value="checklist">Draft checklist</option><option value="workflow">Draft workflow steps and exceptions</option><option value="explain">Explain an opportunity</option></select><label for="question">Question or task</label><textarea id="question" name="question" required minlength="5" maxlength="6000" rows="8" placeholder="Example: Summarize the approved invoice review process and identify missing handoffs."></textarea>{% if prompts %}<label for="template">Reusable prompt</label><select id="template" onchange="document.getElementById('question').value=this.value"><option value="">Choose a prompt…</option>{% for prompt in prompts %}<option value="{{ prompt.prompt|escape }}">{{ prompt.title }}</option>{% endfor %}</select>{% endif %}<p class="muted">AI cannot execute actions. Treat answers as suggestions and verify source details.</p><button class="button">Generate review draft</button></form>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}Ask AI · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--violet">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--violet">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">AI Copilot / Draft Generator</span>
+      <h1>Ask about your business</h1>
+      <p>Only approved sources from this workspace are included. Output is always saved as a draft for human review.</p>
+    </div>
+  </div>
+</section>
+
+{% include "core/components/ai_subnav.html" %}
+
+<form method="post" class="glass form-card" style="max-width:860px">
+  {% csrf_token %}
+  <div class="form-grid">
+    <label>Draft type
+      <select name="purpose" id="purpose">
+        <option value="question">Question and answer</option>
+        <option value="summary">Summarize documents</option>
+        <option value="sop">Draft SOP</option>
+        <option value="checklist">Draft checklist</option>
+        <option value="workflow">Draft workflow steps and exceptions</option>
+        <option value="explain">Explain an opportunity</option>
+      </select>
+    </label>
+    {% if prompts %}
+      <label>Reusable prompt
+        <select id="template" onchange="document.getElementById('question').value=this.value">
+          <option value="">Choose a saved prompt…</option>
+          {% for prompt in prompts %}<option value="{{ prompt.prompt|escape }}">{{ prompt.title }}</option>{% endfor %}
+        </select>
+      </label>
+    {% endif %}
+    <label class="full">Question or task
+      <textarea id="question" name="question" required minlength="5" maxlength="6000" rows="8" placeholder="Example: Summarize the approved invoice review process and identify missing handoffs."></textarea>
+    </label>
+  </div>
+  <div class="notice" style="margin-top:14px">
+    <p style="margin:0;font-size:13px">AI cannot execute actions. Treat every generated answer as a draft and verify cited source details.</p>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-glass" href="{% url 'ai_home' %}">Cancel</a>
+    <button class="btn">Generate review draft</button>
+  </div>
+</form>
+{% endblock %}

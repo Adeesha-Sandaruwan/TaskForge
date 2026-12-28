@@ -1,6 +1,325 @@
-{% extends "core/base.html" %}{% block title %}Workspace · TaskForge<section class="panel" style="margin-top:20px"><span class="eyebrow">OPERATIONS</span><h2>Workflow activity</h2><div class="stats"><article class="glass stat"><span>WORKFLOWS</span><strong>{{ workflow_count }}</strong></article><article class="glass stat"><span>PENDING REVIEWS</span><strong>{{ pending_approval_count }}</strong></article><article class="glass stat"><span>FAILED RUNS</span><strong>{{ failed_job_count }}</strong></article><article class="glass stat"><span>CONNECTED</span><strong>{{ connected_count }}</strong></article></div><div class="head-actions"><a class="button" href="{% url 'workflow_list' %}">Workflow studio</a><a class="button quiet" href="{% url 'approval_inbox' %}">Review requests</a><a class="button quiet" href="{% url 'connector_list' %}">Connections</a></div><h3>Recent runs</h3>{% for job in recent_jobs %}<p><a href="{% url 'workflow_detail' job.workflow_id %}">{{ job.workflow.name }}</a> · {{ job.get_state_display }} · {{ job.created_at }}</p>{% empty %}<p>No runs yet.</p>{% endfor %}<h3>Connection health</h3>{% for c in recent_connections %}<p>{{ c.name }} · {{ c.status }}{% if c.last_error %} · {{ c.last_error }}{% endif %}</p>{% empty %}<p>No connections yet.</p>{% endfor %}</section>
-{% endblock %}{% block content %}<div class="dash-head"><div><span class="eyebrow">OPERATIONS / OVERVIEW</span><h1>{% if current %}Good to see you, {{ request.user.first_name|default:request.user.username }}.{% else %}Welcome to TaskForge.{% endif %}</h1><p class="muted">Your business workspace, ready to grow.</p></div><div class="head-actions"><a class="button" href="{% url 'workspace_profile' %}">+ <span data-en="Company profile" data-si="ව්‍යාපාර පැතිකඩ">Company profile</span></a><a class="button quiet" href="{% url 'workspace_invite' %}">Invite team</a></div></div>
-<div class="stats"><article class="glass stat"><span>PROCESSES</span><strong>{{ process_count }}</strong><small>In the catalog</small></article><article class="glass stat"><span>OPPORTUNITIES</span><strong>{{ opportunity_count }}</strong><small>Ready for review</small></article><article class="glass stat"><span>WORKSPACES</span><strong>{{ memberships|length }}</strong><small>Spaces you can access</small></article><article class="glass stat"><span>TEAM MEMBERS</span><strong>{{ team|length }}</strong><small>In the active workspace</small></article><article class="glass stat"><span>SETUP</span><strong>{% if current.workspace.onboarding_complete %}Ready{% else %}In progress{% endif %}</strong><small>Business profile progress</small></article></div>
-<div class="dash-grid"><section class="glass panel"><div class="panel-title"><div><span class="eyebrow">YOUR BUSINESS</span><h2>{% if current %}{{ current.workspace.name }}{% else %}Create a workspace{% endif %}</h2></div>{% if current %}<a href="{% url 'workspace_profile' %}">Edit profile →</a>{% endif %}</div>{% if current %}<div class="profile-facts"><div><span>Industry</span><b>{{ current.workspace.industry|default:"Add your industry" }}</b></div><div><span>Company size</span><b>{{ current.workspace.get_company_size_display|default:"Not set" }}</b></div><div><span>Working hours</span><b>{{ current.workspace.working_hours|default:"Not set" }}</b></div><div><span>Timezone</span><b>{{ current.workspace.timezone }}</b></div></div>{% else %}<a class="button" href="{% url 'workspace_profile' %}">Get started</a>{% endif %}</section><section class="glass panel"><div class="panel-title"><div><span class="eyebrow">PEOPLE</span><h2>Team access</h2></div><a href="{% url 'workspace_invite' %}">Manage →</a></div>{% for member in team|slice:":4" %}<div class="person"><span class="avatar">{{ member.user.email|first|upper }}</span><div><b>{{ member.user.get_full_name|default:member.user.email }}</b><small>{{ member.get_role_display }}</small></div><span class="online-dot"></span></div>{% empty %}<p class="muted">Your team will appear here.</p>{% endfor %}</section><section class="glass panel"><div class="panel-title"><div><span class="eyebrow">DISCOVER YOUR WORK</span><h2>Make it yours</h2></div><span class="icon">✦</span></div><p class="muted">Complete your profile, invite colleagues, and bring in existing business data.</p><button type="button" class="button quiet" id="tour-open">Take a 60-second tour</button><div class="quick-links"><a href="{% url 'process_list' %}">① Browse the process catalog</a><a href="{% url 'opportunity_list' %}">② Review automation candidates</a><a href="{% url 'workspace_profile' %}">③ Complete company profile</a><a href="{% url 'workspace_invite' %}">② Invite your team</a><a href="{% url 'workspace_import' %}">③ Import business data</a></div></section><section class="glass panel"><div class="panel-title"><div><span class="eyebrow">YOUR SPACES</span><h2>Switch workspace</h2></div><a href="{% url 'workspace_create' %}">+ Add workspace</a></div>{% for m in memberships %}<form method="post" action="{% url 'workspace_switch' m.workspace_id %}" class="switch-row">{% csrf_token %}<span>{{ m.workspace.name }} <small>{{ m.get_role_display }}</small></span><button class="text-button">{% if current.pk == m.pk %}Active{% else %}Open →{% endif %}</button></form>{% empty %}<p>No workspaces yet.</p>{% endfor %}</section><section class="glass panel"><div class="panel-title"><div><span class="eyebrow">ACTIVITY</span><h2>Recent workspace changes</h2></div><span class="icon">◷</span></div>{% for event in activity %}<div class="table-row"><b>{{ event.get_action_display|default:event.action }}</b><span>{{ event.actor.email|default:"System" }}</span><small>{{ event.created_at|timesince }} ago</small></div>{% empty %}<p class="muted">Important workspace changes will appear here.</p>{% endfor %}</section></div><section class="panel" style="margin-top:20px"><span class="eyebrow">OPERATIONS</span><h2>Workflow activity</h2><div class="stats"><article class="glass stat"><span>WORKFLOWS</span><strong>{{ workflow_count }}</strong></article><article class="glass stat"><span>PENDING REVIEWS</span><strong>{{ pending_approval_count }}</strong></article><article class="glass stat"><span>FAILED RUNS</span><strong>{{ failed_job_count }}</strong></article><article class="glass stat"><span>CONNECTED</span><strong>{{ connected_count }}</strong></article></div><div class="head-actions"><a class="button" href="{% url 'workflow_list' %}">Workflow studio</a><a class="button quiet" href="{% url 'approval_inbox' %}">Review requests</a><a class="button quiet" href="{% url 'connector_list' %}">Connections</a></div><h3>Recent runs</h3>{% for job in recent_jobs %}<p><a href="{% url 'workflow_detail' job.workflow_id %}">{{ job.workflow.name }}</a> · {{ job.get_state_display }} · {{ job.created_at }}</p>{% empty %}<p>No runs yet.</p>{% endfor %}<h3>Connection health</h3>{% for c in recent_connections %}<p>{{ c.name }} · {{ c.status }}{% if c.last_error %} · {{ c.last_error }}{% endif %}</p>{% empty %}<p>No connections yet.</p>{% endfor %}</section>
-{% endblock %}
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Overview · TaskForge{% endblock %}
+{% block content %}
 
+<!-- Hero Banner matching Master Reference -->
+<section class="hero-banner">
+  <img class="hero-banner-art" src="{% static 'core/img/hero-glass.jpg' %}" alt="" loading="eager">
+  <div class="hero-banner-copy">
+    <span class="crumb-pill">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      Operations / Overview
+    </span>
+    <h1>
+      {% if current %}
+        Good to see you, <span class="text-gradient">{{ request.user.first_name|default:request.user.username }}.</span>
+      {% else %}
+        Welcome to <span class="text-gradient">TaskForge.</span>
+      {% endif %}
+    </h1>
+    <p>Your business workspace, ready to grow.</p>
+  </div>
+  <div class="hero-banner-actions">
+    <a class="btn" href="{% url 'workspace_profile' %}">
+      + <span data-en="Company profile" data-si="ව්‍යාපාර පැතිකඩ">Company profile</span> →
+    </a>
+    <a class="btn btn-glass" href="{% url 'workspace_invite' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+      Invite team
+    </a>
+  </div>
+</section>
+
+<!-- Top 3 Colorful Pastel Glass KPI Cards -->
+<section class="kpi-grid-3" aria-label="Workspace metrics">
+  <a class="kpi-card kpi-card--blue" href="{% url 'process_list' %}">
+    <span class="kpi-icon kpi-icon--blue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </span>
+    <span class="kpi-body">
+      <span class="kpi-label">Processes</span>
+      <strong class="kpi-value">{{ process_count|default:0 }}</strong>
+      <span class="kpi-meta"><span class="kpi-dot" style="background:#10b981"></span> In the catalog</span>
+    </span>
+    <span class="kpi-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+    </span>
+  </a>
+
+  <a class="kpi-card kpi-card--violet" href="{% url 'opportunity_list' %}">
+    <span class="kpi-icon kpi-icon--violet">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 14.5 9.5 22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>
+    </span>
+    <span class="kpi-body">
+      <span class="kpi-label">Opportunities</span>
+      <strong class="kpi-value">{{ opportunity_count|default:0 }}</strong>
+      <span class="kpi-meta"><span class="kpi-dot" style="background:#f59e0b"></span> Ready for review</span>
+    </span>
+    <span class="kpi-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+    </span>
+  </a>
+
+  <a class="kpi-card kpi-card--mint" href="{% url 'workspace_create' %}">
+    <span class="kpi-icon kpi-icon--mint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+    </span>
+    <span class="kpi-body">
+      <span class="kpi-label">Workspaces</span>
+      <strong class="kpi-value">{{ memberships|length }}</strong>
+      <span class="kpi-meta"><span class="kpi-dot" style="background:#10b981"></span> Spaces you can access</span>
+    </span>
+    <span class="kpi-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+    </span>
+  </a>
+</section>
+
+<!-- Second Row: Team Members + Wide Setup Progress Card -->
+<section class="kpi-row-wide">
+  <a class="kpi-card kpi-card--sky" href="{% url 'workspace_invite' %}">
+    <span class="kpi-icon kpi-icon--sky">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </span>
+    <span class="kpi-body">
+      <span class="kpi-label">Team Members</span>
+      <strong class="kpi-value">{{ team|length }}</strong>
+      <span class="kpi-meta"><span class="kpi-dot" style="background:#10b981"></span> In the active workspace</span>
+    </span>
+    <span class="kpi-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+    </span>
+  </a>
+
+  <a class="kpi-card kpi-card--purple" href="{% url 'workspace_profile' %}">
+    <span class="kpi-icon kpi-icon--purple">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    </span>
+    <span class="kpi-body">
+      <span class="kpi-label">Setup</span>
+      <strong class="kpi-value kpi-value--text">{% if current.workspace.onboarding_complete %}Ready{% else %}In progress{% endif %}</strong>
+      <div class="progress-inline">
+        <span class="kpi-meta" style="white-space:nowrap">Business profile progress</span>
+        <div class="progress-track" aria-label="Setup completion {{ setup_progress|default:0 }}%">
+          <div class="progress-fill {% if current.workspace.onboarding_complete %}progress-fill--mint{% endif %}" style="width:{{ setup_progress|default:0 }}%"></div>
+        </div>
+        <span class="progress-pct">{{ setup_progress|default:0 }}%</span>
+      </div>
+    </span>
+    <span class="kpi-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+    </span>
+  </a>
+</section>
+
+<!-- Business Profile Card + Team Access Card -->
+<section class="dash-grid-business">
+  <article class="glass-panel">
+    <div class="panel-title">
+      <div>
+        <span class="panel-eyebrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg>
+          Your Business
+        </span>
+        <h2>{% if current %}{{ current.workspace.name }}{% else %}Create a workspace{% endif %}</h2>
+      </div>
+      {% if current %}<a href="{% url 'workspace_profile' %}">Edit profile →</a>{% endif %}
+    </div>
+
+    {% if current %}
+      <div class="business-card-body">
+        <div class="profile-facts">
+          <div class="mini-tile">
+            <span class="mini-tile-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
+            </span>
+            <div><span>Industry</span><b>{{ current.workspace.industry|default:"Add your industry" }}</b></div>
+          </div>
+          <div class="mini-tile">
+            <span class="mini-tile-icon" style="background:rgba(139,92,246,0.14);color:#7c3aed">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            </span>
+            <div><span>Company size</span><b>{{ current.workspace.get_company_size_display|default:"Not set" }}</b></div>
+          </div>
+          <div class="mini-tile">
+            <span class="mini-tile-icon" style="background:rgba(14,165,233,0.14);color:#0284c7">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            </span>
+            <div><span>Working hours</span><b>{{ current.workspace.working_hours|default:"Not set" }}</b></div>
+          </div>
+          <div class="mini-tile">
+            <span class="mini-tile-icon" style="background:rgba(16,185,129,0.14);color:#059669">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </span>
+            <div><span>Timezone</span><b>{{ current.workspace.timezone }}</b></div>
+          </div>
+        </div>
+        <div class="business-art-wrap">
+          <img class="business-art" src="{% static 'core/img/business-buildings.jpg' %}" alt="" loading="lazy">
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h2>Launch your first workspace</h2>
+        <p>Create a workspace to organize company details, teams, and automation workflows.</p>
+        <a class="btn" href="{% url 'workspace_create' %}">Create workspace</a>
+      </div>
+    {% endif %}
+  </article>
+
+  <article class="glass-panel">
+    <div class="panel-title">
+      <div>
+        <span class="panel-eyebrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          People
+        </span>
+        <h2>Team access</h2>
+      </div>
+      <a href="{% url 'workspace_invite' %}">Manage →</a>
+    </div>
+    {% for member in team|slice:":4" %}
+      <div class="person">
+        <span class="avatar {% cycle '' 'avatar--violet' 'avatar--mint' 'avatar--sky' %}">{{ member.user.email|first|upper }}</span>
+        <div class="person-info">
+          <b>{{ member.user.get_full_name|default:member.user.email }}</b>
+          <small>{{ member.get_role_display }}{% if member.team %} · {{ member.team }}{% endif %}</small>
+        </div>
+        <span class="badge badge--active">Active</span>
+      </div>
+    {% empty %}
+      <div class="empty-state" style="padding:28px 16px">
+        <p style="margin-bottom:12px">Your team will appear here once invited.</p>
+        <a class="btn btn-sm" href="{% url 'workspace_invite' %}">Invite teammate</a>
+      </div>
+    {% endfor %}
+  </article>
+</section>
+
+<!-- Operations Activity Summary -->
+{% if current %}
+<section class="glass-panel">
+  <div class="panel-title">
+    <div>
+      <span class="panel-eyebrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Operations
+      </span>
+      <h2>Workflow activity</h2>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-sm" href="{% url 'workflow_list' %}">Workflow studio</a>
+      <a class="btn btn-glass btn-sm" href="{% url 'approval_inbox' %}">Review requests</a>
+      <a class="btn btn-glass btn-sm" href="{% url 'connector_list' %}">Connections</a>
+    </div>
+  </div>
+  <div class="kpi-grid-4" style="margin-bottom:18px">
+    <div class="kpi-card kpi-card--blue" style="padding:16px 18px">
+      <span class="kpi-body"><span class="kpi-label">Workflows</span><strong class="kpi-value">{{ workflow_count|default:0 }}</strong></span>
+    </div>
+    <div class="kpi-card kpi-card--amber" style="padding:16px 18px">
+      <span class="kpi-body"><span class="kpi-label">Pending reviews</span><strong class="kpi-value">{{ pending_approval_count|default:0 }}</strong></span>
+    </div>
+    <div class="kpi-card kpi-card--rose" style="padding:16px 18px">
+      <span class="kpi-body"><span class="kpi-label">Failed runs</span><strong class="kpi-value">{{ failed_job_count|default:0 }}</strong></span>
+    </div>
+    <div class="kpi-card kpi-card--mint" style="padding:16px 18px">
+      <span class="kpi-body"><span class="kpi-label">Connected apps</span><strong class="kpi-value">{{ connected_count|default:0 }}</strong></span>
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <div>
+      <h3 style="margin-top:0">Recent runs</h3>
+      {% for job in recent_jobs %}
+        <div class="table-row">
+          <span class="badge {% if job.state == 'succeeded' %}badge--success{% elif job.state == 'failed' %}badge--failed{% elif job.state == 'paused' %}badge--paused{% else %}badge--violet{% endif %}">{{ job.get_state_display }}</span>
+          <span><a href="{% url 'workflow_detail' job.workflow_id %}"><b>{{ job.workflow.name }}</b></a></span>
+          <small>{{ job.created_at|timesince }} ago</small>
+        </div>
+      {% empty %}
+        <p class="muted small-text">No workflow runs yet. Create a workflow to get started.</p>
+      {% endfor %}
+    </div>
+    <div>
+      <h3 style="margin-top:0">Connection health</h3>
+      {% for c in recent_connections %}
+        <div class="table-row">
+          <span class="badge {% if c.status == 'connected' %}badge--connected{% elif c.status == 'paused' %}badge--paused{% else %}badge--neutral{% endif %}">{{ c.status }}</span>
+          <span><b>{{ c.name }}</b>{% if c.last_error %}<small style="color:#be123c">{{ c.last_error }}</small>{% endif %}</span>
+        </div>
+      {% empty %}
+        <p class="muted small-text">No connections configured yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Discover, Switch Spaces, Recent Audit Activity -->
+<section class="dash-grid-3">
+  <article class="glass-panel">
+    <div class="panel-title">
+      <div>
+        <span class="panel-eyebrow">Discover your work</span>
+        <h2>Make it yours</h2>
+      </div>
+    </div>
+    <p class="muted small-text" style="margin:0 0 12px">Complete your profile, invite colleagues, and import existing business data.</p>
+    <button type="button" class="btn btn-soft btn-sm" id="tour-open">Take a 60-second tour</button>
+    <div class="quick-links">
+      <a href="{% url 'process_list' %}"><span class="quick-num">1</span>Browse processes</a>
+      <a href="{% url 'opportunity_list' %}"><span class="quick-num">2</span>Review candidates</a>
+      <a href="{% url 'workspace_profile' %}"><span class="quick-num">3</span>Company profile</a>
+      <a href="{% url 'workspace_invite' %}"><span class="quick-num">4</span>Invite team</a>
+      <a href="{% url 'workspace_import' %}"><span class="quick-num">5</span>Import data</a>
+      <a href="{% url 'ai_home' %}"><span class="quick-num">6</span>Ask AI Copilot</a>
+    </div>
+  </article>
+
+  <article class="glass-panel">
+    <div class="panel-title">
+      <div>
+        <span class="panel-eyebrow">Your spaces</span>
+        <h2>Switch workspace</h2>
+      </div>
+      <a href="{% url 'workspace_create' %}">+ Add</a>
+    </div>
+    {% for m in memberships %}
+      <form method="post" action="{% url 'workspace_switch' m.workspace_id %}" class="switch-row">
+        {% csrf_token %}
+        <span class="avatar" style="width:34px;height:34px;border-radius:11px;font-size:12px">{{ m.workspace.name|first|upper }}</span>
+        <span><b>{{ m.workspace.name }}</b><small>{{ m.get_role_display }}</small></span>
+        {% if current.pk == m.pk %}
+          <span class="badge badge--active">Active</span>
+        {% else %}
+          <button class="text-button">Open →</button>
+        {% endif %}
+      </form>
+    {% empty %}
+      <p class="muted small-text">No workspaces yet.</p>
+    {% endfor %}
+  </article>
+
+  <article class="glass-panel">
+    <div class="panel-title">
+      <div>
+        <span class="panel-eyebrow">Audit trail</span>
+        <h2>Recent changes</h2>
+      </div>
+    </div>
+    {% for event in activity %}
+      <div class="table-row">
+        <span class="kpi-dot" style="background:var(--brand)"></span>
+        <span>
+          <b style="font-size:13px">{{ event.get_action_display|default:event.action }}</b>
+          <small>{{ event.actor.email|default:"System" }} · {{ event.created_at|timesince }} ago</small>
+        </span>
+      </div>
+    {% empty %}
+      <p class="muted small-text">Important workspace changes will appear here.</p>
+    {% endfor %}
+  </article>
+</section>
+{% endblock %}

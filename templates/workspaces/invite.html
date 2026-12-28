@@ -1,5 +1,116 @@
-{% extends "core/base.html" %}{% block title %}Team access · TaskForge{% endblock %}{% block content %}
-<div class="page-head"><a href="{% url 'workspace_dashboard' %}">← Dashboard</a><span class="eyebrow">TEAM ACCESS</span><h1>Manage your team</h1><p>Invite people and assign roles and review teams.</p></div>
-<section class="glass form-card"><h2>Invite a teammate</h2><form method="post" class="invite-form">{% csrf_token %}<label>Email<input type="email" name="email" required></label><label>Role<select name="role">{% for value,label in roles %}{% if value != 'owner' %}<option value="{{ value }}">{{ label }}</option>{% endif %}{% endfor %}</select></label><button class="button">Create invitation</button></form>{% if invitation %}<div class="notice">Share this private link with {{ invitation.email }}<input readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'workspace_invitation_accept' invitation.token %}" onclick="this.select()"></div>{% endif %}</section>
-<section class="glass form-card"><h2>Pending invitations</h2>{% for invite in invitations %}<p>{{ invite.email }} · {{ invite.get_role_display }} · expires {{ invite.expires_at|date:"M j, Y" }}</p>{% empty %}<p>No pending invitations.</p>{% endfor %}</section>
-<section class="glass form-card"><h2>Current team</h2>{% for member in team %}<article class="review-card"><b>{{ member.user.email }}</b> · {{ member.get_role_display }}<form method="post" action="{% url 'workspace_member_update' member.pk %}">{% csrf_token %}<label>Review team<input name="team" value="{{ member.team }}" placeholder="e.g. Finance"></label><button name="action" value="team" class="button quiet">Save team</button>{% if member.role != 'owner' %}<select name="role"><option value="admin">Admin</option><option value="member">Member</option><option value="viewer">Viewer</option></select><button name="action" value="role">Update role</button><button name="action" value="remove">Remove</button>{% endif %}</form></article>{% endfor %}</section>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}Team access · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--cyan">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--sky">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">People / Team Access</span>
+      <h1>Manage your team</h1>
+      <p>Invite teammates, assign workspace roles, and organize approval review teams.</p>
+    </div>
+  </div>
+  <div class="page-banner-actions">
+    <span class="badge badge--active">{{ team|length }} member{{ team|length|pluralize }}</span>
+    <span class="badge badge--pending">{{ invitations|length }} pending</span>
+  </div>
+</section>
+
+<!-- Invite Form Card -->
+<section class="glass form-card">
+  <div class="panel-title">
+    <div>
+      <span class="panel-eyebrow">Add People</span>
+      <h2>Invite a teammate</h2>
+    </div>
+  </div>
+  <form method="post" class="invite-form">
+    {% csrf_token %}
+    <label>Email address
+      <input type="email" name="email" required placeholder="teammate@company.com">
+    </label>
+    <label>Role
+      <select name="role">
+        {% for value,label in roles %}
+          {% if value != 'owner' %}<option value="{{ value }}">{{ label }}</option>{% endif %}
+        {% endfor %}
+      </select>
+    </label>
+    <button class="btn">+ Create invitation</button>
+  </form>
+
+  {% if invitation %}
+    <div class="notice">
+      <b>Private invitation link ready for {{ invitation.email }}</b>
+      <div class="copy-row">
+        <input id="invite-link-input" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'workspace_invitation_accept' invitation.token %}" onclick="this.select()">
+        <button type="button" class="btn btn-glass btn-sm" data-copy-target="invite-link-input">Copy link</button>
+      </div>
+    </div>
+  {% endif %}
+</section>
+
+<div class="dash-grid-business">
+  <!-- Current Team Members -->
+  <section class="glass-panel">
+    <div class="panel-title">
+      <div>
+        <span class="panel-eyebrow">Active Directory</span>
+        <h2>Current team</h2>
+      </div>
+    </div>
+    {% for member in team %}
+      <article class="review-card review-card--stack">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <span class="avatar {% cycle '' 'avatar--violet' 'avatar--mint' 'avatar--sky' %}">{{ member.user.email|first|upper }}</span>
+          <div class="person-info">
+            <b>{{ member.user.get_full_name|default:member.user.email }}</b>
+            <small>{{ member.user.email }}{% if member.team %} · Team: {{ member.team }}{% endif %}</small>
+          </div>
+          <span class="badge {% if member.role == 'owner' %}badge--violet{% elif member.role == 'admin' %}badge--active{% else %}badge--neutral{% endif %}">{{ member.get_role_display }}</span>
+        </div>
+        <form method="post" action="{% url 'workspace_member_update' member.pk %}" class="inline-row-form">
+          {% csrf_token %}
+          <input name="team" value="{{ member.team }}" placeholder="Review team (e.g. Finance)" aria-label="Review team for {{ member.user.email }}">
+          <button name="action" value="team" class="btn btn-glass btn-sm">Save team</button>
+          {% if member.role != 'owner' %}
+            <select name="role" aria-label="Role for {{ member.user.email }}">
+              <option value="admin" {% if member.role == 'admin' %}selected{% endif %}>Admin</option>
+              <option value="member" {% if member.role == 'member' %}selected{% endif %}>Member</option>
+              <option value="viewer" {% if member.role == 'viewer' %}selected{% endif %}>Viewer</option>
+            </select>
+            <button name="action" value="role" class="btn btn-soft btn-sm">Update role</button>
+            <button name="action" value="remove" class="btn btn-danger btn-sm">Remove</button>
+          {% endif %}
+        </form>
+      </article>
+    {% endfor %}
+  </section>
+
+  <!-- Pending Invitations -->
+  <section class="glass-panel">
+    <div class="panel-title">
+      <div>
+        <span class="panel-eyebrow">Awaiting Acceptance</span>
+        <h2>Pending invitations</h2>
+      </div>
+    </div>
+    {% for invite in invitations %}
+      <div class="person">
+        <span class="avatar avatar--sky">{{ invite.email|first|upper }}</span>
+        <div class="person-info">
+          <b>{{ invite.email }}</b>
+          <small>{{ invite.get_role_display }} · expires {{ invite.expires_at|date:"M j, Y" }}</small>
+        </div>
+        <span class="badge badge--pending">Pending</span>
+      </div>
+    {% empty %}
+      <div class="empty-state" style="padding:28px 16px">
+        <p style="margin:0">No pending invitations right now.</p>
+      </div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -1,2 +1,31 @@
-{% extends "core/base.html" %}{% load socialaccount %}{% block title %}Create workspace · TaskForge{% endblock %}{% block content %}<section class="glass auth-card"><span class="eyebrow">YOUR BUSINESS, IN SYNC</span><h1>Create your workspace</h1><p class="muted">Start with a secure account and your company profile.</p>{% if google_login_enabled %}<a class="button google" href="{% provider_login_url 'google' %}">◉ &nbsp; Continue with Google</a><div class="separator">or create with email</div>{% endif %}<form method="post">{% csrf_token %}{{ form.as_p }}<button>Create account</button></form><p class="muted">Already have an account? <a href="{% url 'login' %}">Sign in</a></p></section>{% endblock %}
+{% extends "core/base.html" %}
+{% load socialaccount static %}
+{% block title %}Create workspace · TaskForge{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <aside class="auth-showcase">
+    <div>
+      <span class="crumb-pill">Get Started Free</span>
+      <h2>Launch your <span class="text-gradient">automation hub</span> in minutes.</h2>
+      <p class="muted" style="margin:0">Bring your team, import existing process lists, and discover high-value automation opportunities safely.</p>
+    </div>
+    <img src="{% static 'core/img/business-buildings.jpg' %}" alt="" loading="lazy" style="max-width:280px;margin:0 auto;mix-blend-mode:multiply;box-shadow:none">
+  </aside>
 
+  <section class="glass auth-card" style="margin:0;max-width:none">
+    <span class="eyebrow">YOUR BUSINESS, IN SYNC</span>
+    <h1>Create your workspace</h1>
+    <p class="muted" style="margin:0 0 18px">Start with a secure account and your company profile.</p>
+    {% if google_login_enabled %}
+      <a class="btn google" href="{% provider_login_url 'google' %}">◉ &nbsp; Continue with Google</a>
+      <div class="separator">or create with email</div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn">Create account</button>
+    </form>
+    <p class="muted small-text" style="margin:14px 0 0">Already have an account? <a href="{% url 'login' %}"><b>Sign in</b></a></p>
+  </section>
+</div>
+{% endblock %}

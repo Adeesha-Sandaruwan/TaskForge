@@ -1,1 +1,28 @@
-{% extends "core/base.html" %}{% block title %}Add process documentation · TaskForge{% endblock %}{% block content %}<div class="page-head"><a class="back" href="{% url 'process_detail' process.pk %}">← {{ process.title }}</a><span class="eyebrow">PROCESS KNOWLEDGE</span><h1>Add a note or source document</h1><p class="muted">Save interview notes, observations, SOP excerpts, or text documents with this process.</p></div><form method="post" enctype="multipart/form-data" class="glass form-card">{% csrf_token %}{{ form.as_p }}<div class="form-actions"><button class="button">Save documentation</button></div></form>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}Add process documentation · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--violet">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--violet">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Process Knowledge</span>
+      <h1>Add a note or source document</h1>
+      <p>Attach interview notes, observations, SOP excerpts, or text files to <b>{{ process.title }}</b>.</p>
+    </div>
+  </div>
+  <div class="page-banner-actions">
+    <a class="btn btn-glass" href="{% url 'process_detail' process.pk %}">← {{ process.title }}</a>
+  </div>
+</section>
+
+<form method="post" enctype="multipart/form-data" class="glass form-card" style="max-width:780px">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="form-actions">
+    <a class="btn btn-glass" href="{% url 'process_detail' process.pk %}">Cancel</a>
+    <button class="btn">Save documentation</button>
+  </div>
+</form>
+{% endblock %}
