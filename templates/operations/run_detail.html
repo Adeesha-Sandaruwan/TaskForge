@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Run #{{ job.pk }} · TaskForge{% endblock %}
+{% block content %}
+<header class="ops-heading"><div><span class="crumb-pill">Operations / Run #{{ job.pk }}</span><h1>{{ job.workflow.name }}</h1><p class="muted">Created {{ job.created_at|date:"M j, Y H:i" }} · Version {{ job.version_number }}</p></div><a class="btn btn-glass" href="{% url 'ops_runs' %}">← All runs</a></header>
+{% include "operations/nav.html" %}
+<section class="glass-panel ops-panel" data-run-status="{% url 'ops_run_detail' job.pk %}?status=1">
+<div class="panel-title"><h2>Run status</h2><span id="run-state" class="ops-state ops-state--{{ job.state }}">{{ job.get_state_display }}</span></div>
+<p id="run-attempts" class="muted">Attempts: {{ data.attempts }} / {{ data.max_attempts }}</p>
+<p id="run-error" class="ops-alert" {% if not data.error %}hidden{% endif %}>{{ data.error }}</p>
+<h2>Step timeline</h2>
+<ol id="run-steps" class="ops-timeline">{% for step in data.steps %}<li><b>{{ step.step }}</b><small>{{ step.type }} · {{ step.status }}</small>{% if step.explanation %}<p>{{ step.explanation }}</p>{% endif %}</li>{% empty %}<li>No step results recorded yet.</li>{% endfor %}</ol>
+<p id="run-refresh-status" class="muted small-text" role="status"></p>
+{% if current.can_manage and job.state == 'failed' %}
+  {% if retry_reason %}<p class="muted">{{ retry_reason }}</p>{% else %}<form method="post" action="{% url 'ops_run_retry' job.pk %}">{% csrf_token %}<button class="btn" type="submit">Retry this run</button></form>{% endif %}
+{% endif %}
+</section>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'core/operations.js' %}" defer></script>{% endblock %}
+

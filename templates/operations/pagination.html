@@ -1,0 +1,6 @@
+{% if page.has_other_pages %}<nav class="ops-pagination" aria-label="Pages">
+{% if page.has_previous %}<a class="btn btn-glass btn-sm" href="?page={{ page.previous_page_number }}{% if query_state %}&amp;state={{ query_state|urlencode }}{% endif %}">← Previous</a>{% endif %}
+<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+{% if page.has_next %}<a class="btn btn-glass btn-sm" href="?page={{ page.next_page_number }}{% if query_state %}&amp;state={{ query_state|urlencode }}{% endif %}">Next →</a>{% endif %}
+</nav>{% endif %}
+
