@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% block title %}Accept invitation · TaskForge{% endblock %}
+{% block content %}
+<section class="glass auth-card" style="text-align:center">
+  <span class="eyebrow">WORKSPACE INVITATION</span>
+  <h1>Join {{ invitation.workspace.name }}</h1>
+  <p class="muted">You've been invited as <b>{{ invitation.get_role_display }}</b> to collaborate inside this TaskForge workspace.</p>
+  <form method="post" style="margin-top:20px">
+    {% csrf_token %}
+    <button class="btn">Accept & open workspace</button>
+  </form>
+</section>
+{% endblock %}

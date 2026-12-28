@@ -32,7 +32,24 @@ def dashboard(request):
     from apps.automations.summary import dashboard_summary
     context={"memberships": memberships, "current": current, "team": current.workspace.memberships.select_related("user") if current else [], "activity": current.workspace.audit_events.select_related("actor")[:5] if current else []}
     if current:
-        context.update(dashboard_summary(current.workspace));context["process_count"]=current.workspace.processes.count();context["opportunity_count"]=current.workspace.opportunities.count()
+        ws = current.workspace
+        context.update(dashboard_summary(ws))
+        context["process_count"] = ws.processes.count()
+        context["opportunity_count"] = ws.opportunities.count()
+        checks = [
+            bool(ws.name),
+            bool(ws.industry),
+            bool(ws.company_size),
+            bool(ws.regions),
+            bool(ws.working_hours),
+            bool(ws.business_goals),
+            context["process_count"] > 0,
+            len(context["team"]) > 1,
+        ]
+        done = sum(checks)
+        context["setup_progress"] = int(round((done / len(checks)) * 100)) if checks else 0
+        context["setup_done"] = done
+        context["setup_total"] = len(checks)
     return render(request, "workspaces/dashboard.html", context)
 
 @login_required
