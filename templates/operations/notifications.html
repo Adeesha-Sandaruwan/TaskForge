@@ -1,0 +1,27 @@
+{% extends "core/base.html" %}
+{% block title %}Notifications · TaskForge{% endblock %}
+{% block content %}
+<header class="ops-heading"><div><span class="crumb-pill">Operations / Notifications</span><h1 data-si="දැනුම්දීම්">Notifications</h1><p class="muted">Your workflow and approval alerts in this workspace.</p></div></header>
+{% include "operations/nav.html" %}
+<section class="glass-panel ops-panel">
+<div class="panel-title"><h2>Inbox</h2><span class="badge">{{ unread }} unread</span></div>
+{% if unread %}<form method="post" action="{% url 'ops_read_all' %}">{% csrf_token %}<button class="btn btn-glass btn-sm">Mark all as read</button></form>{% endif %}
+{% for item in page %}
+<article class="ops-notification {% if not item.read_at %}is-unread{% endif %}">
+<div><span class="ops-state">{{ item.get_kind_display }}</span><small>{{ item.created_at|date:"M j, Y H:i" }} · {% if item.read_at %}Read{% else %}Unread{% endif %}</small>
+<h3>{{ item.title }}</h3><p>{{ item.body }}</p></div>
+<form method="post" action="{% url 'ops_read' item.pk %}">{% csrf_token %}<button class="btn btn-glass btn-sm" name="open" value="1">Open →</button>{% if not item.read_at %}<button class="btn btn-glass btn-sm">Mark read</button>{% endif %}</form>
+</article>
+{% empty %}<p class="muted">You have no notifications yet.</p>{% endfor %}
+{% include "operations/pagination.html" %}
+</section>
+<section class="glass-panel ops-panel"><h2>Email preferences</h2><p class="muted">Choose which alerts also go to your account email. In-app alerts remain available.</p>
+<form method="post" class="ops-preferences">{% csrf_token %}
+{{ form.non_field_errors }}
+<label class="ops-check">{{ form.email_enabled }} {{ form.email_enabled.label }}</label>
+<fieldset><legend>{{ form.kinds.label }}</legend>{{ form.kinds.errors }}
+{% for option in form.kinds %}<label class="ops-check">{{ option.tag }} {{ option.choice_label }}</label>{% endfor %}</fieldset>
+<button class="btn" type="submit">Save preferences</button>
+</form></section>
+{% endblock %}
+
