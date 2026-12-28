@@ -1,1 +1,54 @@
-{% extends "core/base.html" %}{% block title %}Reusable prompts · TaskForge{% endblock %}{% block content %}<div class="page-head"><span class="eyebrow">TEAM PROMPTS</span><h1>Reusable prompts</h1><p>Create workspace prompts for common, approved business tasks.</p></div><form method="post" class="form-card">{% csrf_token %}{{ form.as_p }}<button class="button">Save prompt</button></form><section class="panel" style="margin-top:20px"><h2>Saved prompts</h2>{% for prompt in prompts %}<article class="review-card"><strong>{{ prompt.title }}</strong><p class="muted">{{ prompt.purpose }} · {{ prompt.created_at|date:"M j, Y" }}</p><p>{{ prompt.prompt }}</p></article>{% empty %}<p>No prompts saved.</p>{% endfor %}</section>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}Reusable prompts · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--cyan">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--sky">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Team Prompts</span>
+      <h1>Reusable prompts</h1>
+      <p>Create standardized workspace prompts for recurring summaries, checklists, and process drafts.</p>
+    </div>
+  </div>
+</section>
+
+{% include "core/components/ai_subnav.html" %}
+
+<div class="dash-grid-business">
+  <section class="glass-panel">
+    <div class="panel-title">
+      <div>
+        <span class="panel-eyebrow">Prompt Library</span>
+        <h2>Saved prompts</h2>
+      </div>
+      <span class="badge">{{ prompts|length }} saved</span>
+    </div>
+    {% for prompt in prompts %}
+      <article class="review-card review-card--stack">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">
+          <b style="font-size:15px">{{ prompt.title }}</b>
+          <span class="badge badge--violet">{{ prompt.purpose }}</span>
+        </div>
+        <p style="margin:0 0 6px;font-size:13.5px;color:var(--text-secondary)">{{ prompt.prompt }}</p>
+        <small class="muted">Created {{ prompt.created_at|date:"M j, Y" }}</small>
+      </article>
+    {% empty %}
+      <div class="empty-state" style="padding:32px 16px">
+        <p style="margin:0">No prompts saved yet. Create one using the form.</p>
+      </div>
+    {% endfor %}
+  </section>
+
+  <form method="post" class="glass form-card" style="height:fit-content">
+    {% csrf_token %}
+    <span class="panel-eyebrow">Create Template</span>
+    <h2 style="margin:2px 0 12px">New prompt</h2>
+    {{ form.as_p }}
+    <div class="form-actions">
+      <button class="btn">Save prompt</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

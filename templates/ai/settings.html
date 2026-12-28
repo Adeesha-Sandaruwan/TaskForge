@@ -1,1 +1,29 @@
-{% extends "core/base.html" %}{% block title %}AI settings · TaskForge{% endblock %}{% block content %}<div class="page-head"><span class="eyebrow">ADMIN CONTROLS</span><h1>AI settings</h1><p>Choose provider, model, data sharing and workspace instructions.</p></div><form method="post" class="form-card">{% csrf_token %}{{ form.as_p }}<p class="muted">External processing must be enabled before text is sent to the configured provider. Keep secrets in server environment variables; never paste API keys here.</p><button class="button">Save controls</button></form>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}AI settings · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner">
+  <div class="page-banner-left">
+    <span class="page-banner-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Admin Controls</span>
+      <h1>AI settings</h1>
+      <p>Choose provider, model, data sharing rules, and workspace system instructions.</p>
+    </div>
+  </div>
+</section>
+
+{% include "core/components/ai_subnav.html" %}
+
+<form method="post" class="glass form-card" style="max-width:780px">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <div class="notice notice--warning">
+    <p style="margin:0;font-size:13px">External processing must be enabled before text is sent to the configured provider. Keep secrets in server environment variables; never paste API keys here.</p>
+  </div>
+  <div class="form-actions">
+    <button class="btn">Save controls</button>
+  </div>
+</form>
+{% endblock %}

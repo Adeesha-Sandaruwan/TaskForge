@@ -1,1 +1,43 @@
-{% extends "core/base.html" %}{% block title %}Draft reviews · TaskForge{% endblock %}{% block content %}<div class="page-head"><span class="eyebrow">HUMAN REVIEW</span><h1>AI draft queue</h1><p>Review generated material before anyone treats it as an approved business instruction.</p></div><section class="panel">{% for item in reviews %}<article class="review-card"><div class="detail-heading"><div><h2><a href="{% url 'ai_review_detail' item.pk %}">{{ item.title|default:item.purpose }}</a></h2><p class="muted">{{ item.purpose }} · {{ item.model }} · {{ item.created_by.email }}</p></div><span class="pill">{{ item.get_state_display }}</span></div><p>{{ item.content|truncatechars:260 }}</p><small class="muted">{{ item.created_at|date:"M j, Y H:i" }} · {{ item.sources|length }} cited source(s)</small></article>{% empty %}<p>No drafts to review.</p>{% endfor %}</section>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}Draft reviews · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--amber">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--amber">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Human Review</span>
+      <h1>AI draft queue</h1>
+      <p>Review generated drafts and verify cited sources before anyone treats them as approved instructions.</p>
+    </div>
+  </div>
+</section>
+
+{% include "core/components/ai_subnav.html" %}
+
+<section class="glass-panel">
+  {% for item in reviews %}
+    <article class="review-card review-card--stack">
+      <div class="detail-heading" style="margin-bottom:8px">
+        <div>
+          <h2 style="font-size:17px"><a href="{% url 'ai_review_detail' item.pk %}">{{ item.title|default:item.purpose }}</a></h2>
+          <small class="muted">{{ item.purpose }} · {{ item.model }} · {{ item.created_by.email }}</small>
+        </div>
+        <span class="badge {% if item.state == 'approved' %}badge--approved{% elif item.state == 'rejected' %}badge--rejected{% else %}badge--pending{% endif %}">{{ item.get_state_display }}</span>
+      </div>
+      <p style="margin:0 0 8px;color:var(--text-secondary);font-size:13.5px">{{ item.content|truncatechars:260 }}</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <small class="muted">{{ item.created_at|date:"M j, Y H:i" }} · {{ item.sources|length }} cited source(s)</small>
+        <a class="btn btn-soft btn-sm" href="{% url 'ai_review_detail' item.pk %}">Review draft →</a>
+      </div>
+    </article>
+  {% empty %}
+    <div class="empty-state">
+      <h2>No drafts to review</h2>
+      <p>Start a draft in Ask AI and it will appear here for team verification.</p>
+      <a class="btn" href="{% url 'ai_ask' %}">Ask AI</a>
+    </div>
+  {% endfor %}
+</section>
+{% endblock %}
