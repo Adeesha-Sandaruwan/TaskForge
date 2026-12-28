@@ -11,6 +11,7 @@ urlpatterns = [
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
     path("accounts/", include("allauth.urls")),
     path("workspace/automation/", include("apps.automations.urls")),
+    path("workspace/operations/", include("apps.operations.urls")),
     path("workspace/ai/", include("apps.workspaces.ai.urls")),
     path("workspace/", include("apps.workspaces.urls")),
     path("health/", health, name="health"),
