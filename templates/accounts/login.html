@@ -1,2 +1,32 @@
-{% extends "core/base.html" %}{% load socialaccount %}{% block title %}Sign in · TaskForge{% endblock %}{% block content %}<section class="glass auth-card"><span class="eyebrow">WELCOME BACK</span><h1>Sign in</h1><p class="muted">Continue to your business workspace.</p>{% if google_login_enabled %}<a class="button google" href="{% provider_login_url 'google' %}">◉ &nbsp; Continue with Google</a><div class="separator">or with email</div>{% endif %}<form method="post">{% csrf_token %}{{ form.as_p }}<button>Sign in securely</button></form><p><a href="{% url 'account_reset_password' %}">Forgot your password?</a></p><p class="muted">New to TaskForge? <a href="{% url 'signup' %}">Create your workspace</a></p></section>{% endblock %}
+{% extends "core/base.html" %}
+{% load socialaccount static %}
+{% block title %}Sign in · TaskForge{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <aside class="auth-showcase">
+    <div>
+      <span class="crumb-pill">TaskForge Workspace</span>
+      <h2>Welcome back to <span class="text-gradient">brighter operations.</span></h2>
+      <p class="muted" style="margin:0">Pick up right where your team left off — processes, scored opportunities, AI drafts, and governed workflows.</p>
+    </div>
+    <img src="{% static 'core/img/hero-glass.jpg' %}" alt="" loading="lazy">
+  </aside>
 
+  <section class="glass auth-card" style="margin:0;max-width:none">
+    <span class="eyebrow">WELCOME BACK</span>
+    <h1>Sign in</h1>
+    <p class="muted" style="margin:0 0 18px">Continue to your business workspace.</p>
+    {% if google_login_enabled %}
+      <a class="btn google" href="{% provider_login_url 'google' %}">◉ &nbsp; Continue with Google</a>
+      <div class="separator">or with email</div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn">Sign in securely</button>
+    </form>
+    <p class="small-text" style="margin:14px 0 4px"><a href="{% url 'account_reset_password' %}">Forgot your password?</a></p>
+    <p class="muted small-text" style="margin:0">New to TaskForge? <a href="{% url 'signup' %}"><b>Create your workspace</b></a></p>
+  </section>
+</div>
+{% endblock %}

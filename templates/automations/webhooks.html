@@ -1,1 +1,47 @@
-{% extends "core/base.html" %}{% block content %}<div class="page-head"><h1>Workflow webhooks</h1><p>Signed events create approval requests for published workflows.</p></div><form method="post" class="form-card">{% csrf_token %}<label>Published workflow<select name="workflow" required>{% for w in workflows %}<option value="{{ w.pk }}">{{ w.name }}</option>{% endfor %}</select></label><button class="button">Create webhook</button></form><section class="panel">{% for s in subscriptions %}<p>{{ s.workflow.name }} · {% if s.active %}Active{% else %}Revoked{% endif %} · {% url 'webhook_receive' s.pk %}</p>{% if s.active %}<form method="post" action="{% url 'webhook_revoke' s.pk %}">{% csrf_token %}<button class="button quiet">Revoke</button></form>{% endif %}{% endfor %}</section>{% endblock %}
+{% extends "core/base.html" %}
+{% block title %}Webhooks · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--cyan">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--sky">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Event Triggers</span>
+      <h1>Workflow webhooks</h1>
+      <p>Signed incoming webhook events create governed approval requests for published workflows.</p>
+    </div>
+  </div>
+</section>
+
+{% include "core/components/automations_subnav.html" %}
+
+<form method="post" class="glass form-card inline-row-form">
+  {% csrf_token %}
+  <select name="workflow" required aria-label="Published workflow">
+    {% for w in workflows %}<option value="{{ w.pk }}">{{ w.name }}</option>{% endfor %}
+  </select>
+  <button class="btn">+ Create webhook</button>
+</form>
+
+<section class="glass-panel">
+  <span class="panel-eyebrow">Endpoints</span>
+  <h2 style="margin-bottom:12px">Subscriptions</h2>
+  {% for s in subscriptions %}
+    <div class="table-row" style="flex-wrap:wrap">
+      <span class="badge {% if s.active %}badge--active{% else %}badge--neutral{% endif %}">{% if s.active %}Active{% else %}Revoked{% endif %}</span>
+      <span><b>{{ s.workflow.name }}</b><small style="word-break:break-all">{% url 'webhook_receive' s.pk %}</small></span>
+      {% if s.active %}
+        <form method="post" action="{% url 'webhook_revoke' s.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-danger btn-sm">Revoke</button>
+        </form>
+      {% endif %}
+    </div>
+  {% empty %}
+    <div class="empty-state" style="padding:28px 16px">
+      <p style="margin:0">No webhooks created yet. Choose a published workflow above to generate a signed endpoint.</p>
+    </div>
+  {% endfor %}
+</section>
+{% endblock %}

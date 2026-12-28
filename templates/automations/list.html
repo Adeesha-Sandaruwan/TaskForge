@@ -1,6 +1,102 @@
-{% extends "core/base.html" %}{% block title %}Workflows · TaskForge{% endblock %}{% block content %}
-<div class="page-head"><span class="eyebrow">WORKFLOW DESIGN</span><h1>Workflow studio</h1><p>Design, test and submit workflows for approval.</p><div class="head-actions"><a class="button" href="{% url 'workflow_create' %}">New workflow</a><a class="button quiet" href="{% url 'connector_list' %}">Connections</a><a class="button quiet" href="{% url 'approval_inbox' %}">Approval inbox</a></div></div>
-<section class="panel">{% for w in workflows %}<article class="review-card"><a href="{% url 'workflow_detail' w.pk %}"><b>{{ w.name }}</b></a> · {{ w.get_state_display }} · {{ w.get_risk_display }} risk · v{{ w.current_version }}{% if w.emergency_stopped %} · Stopped{% endif %}<p>{{ w.description }}</p></article>{% empty %}<p>Create your first workflow draft.</p>{% endfor %}</section>
-{% if current.can_manage %}<section class="panel" style="margin-top:18px"><h2>Emergency controls</h2><p>Stopping pauses queued and running jobs. A request already sent to a provider cannot be recalled.</p><p>Workspace {% if current.workspace.automation_emergency_stopped %}stopped{% else %}active{% endif %}</p><form method="post" action="{% url 'automation_emergency' %}" class="form-card">{% csrf_token %}<input type="hidden" name="scope" value="workspace"><label>Reason<input name="reason" required></label><button class="button" name="action" value="stop">Stop workspace</button><button class="button quiet" name="action" value="release">Release workspace stop</button></form>
-<h3>Connection stops</h3>{% for c in current.workspace.connectors.all %}<form method="post" action="{% url 'automation_emergency' %}">{% csrf_token %}<input type="hidden" name="scope" value="connector"><input type="hidden" name="object_id" value="{{ c.pk }}"><b>{{ c.name }}</b> · {{ c.status }} <input name="reason" required placeholder="Reason"><button name="action" value="stop">Stop</button><button name="action" value="release">Release</button></form>{% empty %}<p>No connections.</p>{% endfor %}</section>{% endif %}
+{% extends "core/base.html" %}
+{% block title %}Workflow studio · TaskForge{% endblock %}
+{% block content %}
+<section class="page-banner page-banner--emerald">
+  <div class="page-banner-left">
+    <span class="page-banner-icon page-banner-icon--mint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    </span>
+    <div>
+      <span class="crumb-pill">Automations / Workflow Studio</span>
+      <h1>Workflow studio</h1>
+      <p>Design, simulate, test, and submit governed automation workflows for independent approval.</p>
+    </div>
+  </div>
+  <div class="page-banner-actions">
+    <a class="btn btn-glass" href="{% url 'connector_list' %}">Connections</a>
+    <a class="btn btn-glass" href="{% url 'approval_inbox' %}">Approval inbox</a>
+    <a class="btn" href="{% url 'workflow_create' %}">+ New workflow</a>
+  </div>
+</section>
+
+{% include "core/components/automations_subnav.html" %}
+
+<section class="glass-panel">
+  <div class="panel-title">
+    <div>
+      <span class="panel-eyebrow">Workflows</span>
+      <h2>Workspace automations</h2>
+    </div>
+    <span class="badge">{{ workflows|length }} workflow{{ workflows|length|pluralize }}</span>
+  </div>
+  {% for w in workflows %}
+    <article class="catalog-row">
+      <span class="process-badge" style="background:rgba(16,185,129,0.14);color:#059669">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      </span>
+      <div class="catalog-main">
+        <a class="catalog-title" href="{% url 'workflow_detail' w.pk %}">{{ w.name }}</a>
+        <p class="muted">{{ w.description|default:"No description yet." }}</p>
+        <div class="chips">
+          <span class="badge {% if w.state == 'published' %}badge--active{% elif w.state == 'paused' %}badge--paused{% else %}badge--neutral{% endif %}">{{ w.get_state_display }}</span>
+          <span class="badge {% if w.risk == 'high' %}badge--high{% elif w.risk == 'medium' %}badge--medium{% else %}badge--active{% endif %}">{{ w.get_risk_display }} risk</span>
+          <span>v{{ w.current_version }}</span>
+          {% if w.emergency_stopped %}<span class="badge badge--stopped">Emergency stopped</span>{% endif %}
+        </div>
+      </div>
+      <a class="btn btn-soft btn-sm" href="{% url 'workflow_detail' w.pk %}">Open →</a>
+    </article>
+  {% empty %}
+    <div class="empty-state">
+      <div class="empty-icon" style="background:rgba(16,185,129,0.14);color:#059669">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      </div>
+      <h2>Create your first workflow draft</h2>
+      <p>Start from scratch in the visual builder or pick a reusable design from the template library.</p>
+      <div class="head-actions" style="justify-content:center">
+        <a class="btn" href="{% url 'workflow_create' %}">New workflow</a>
+        <a class="btn btn-glass" href="{% url 'workflow_templates' %}">Browse templates</a>
+      </div>
+    </div>
+  {% endfor %}
+</section>
+
+{% if current.can_manage %}
+<section class="glass-panel">
+  <div class="panel-title">
+    <div>
+      <span class="panel-eyebrow" style="color:#be123c">Safety Controls</span>
+      <h2>Emergency controls</h2>
+    </div>
+    <span class="badge {% if current.workspace.automation_emergency_stopped %}badge--stopped{% else %}badge--active{% endif %}">
+      Workspace {% if current.workspace.automation_emergency_stopped %}stopped{% else %}active{% endif %}
+    </span>
+  </div>
+  <p class="muted small-text" style="margin:0 0 14px">Stopping pauses queued and running jobs immediately. Requests already dispatched to external providers cannot be recalled.</p>
+
+  <form method="post" action="{% url 'automation_emergency' %}" class="inline-row-form" style="margin-bottom:18px;padding:14px;border-radius:14px;background:var(--surface-soft);border:1px solid var(--line)">
+    {% csrf_token %}
+    <input type="hidden" name="scope" value="workspace">
+    <input name="reason" required placeholder="Reason for emergency stop or release">
+    <button class="btn btn-danger btn-sm" name="action" value="stop">Stop workspace</button>
+    <button class="btn btn-glass btn-sm" name="action" value="release">Release stop</button>
+  </form>
+
+  <h3 style="margin-top:0">Connection stops</h3>
+  {% for c in current.workspace.connectors.all %}
+    <form method="post" action="{% url 'automation_emergency' %}" class="inline-row-form" style="padding:10px 0;border-bottom:1px solid var(--line)">
+      {% csrf_token %}
+      <input type="hidden" name="scope" value="connector">
+      <input type="hidden" name="object_id" value="{{ c.pk }}">
+      <b style="min-width:140px">{{ c.name }}</b>
+      <span class="badge {% if c.status == 'connected' %}badge--connected{% elif c.status == 'paused' %}badge--paused{% else %}badge--neutral{% endif %}">{{ c.status }}</span>
+      <input name="reason" required placeholder="Reason">
+      <button class="btn btn-danger btn-sm" name="action" value="stop">Stop</button>
+      <button class="btn btn-glass btn-sm" name="action" value="release">Release</button>
+    </form>
+  {% empty %}
+    <p class="muted small-text">No connections configured.</p>
+  {% endfor %}
+</section>
+{% endif %}
 {% endblock %}

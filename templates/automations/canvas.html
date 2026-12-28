@@ -1,2 +1,13 @@
-{% load static %}<link rel="stylesheet" href="{% static 'automations/canvas.css' %}"><section class="panel"><h2>Workflow canvas</h2><p>Add steps and paths. Open the advanced editor to edit the underlying JSON.</p><div id="workflow-canvas" class="canvas-nodes"></div><details><summary>Advanced step data</summary>{{ form.definition_text.errors }}{{ form.definition_text }}</details></section><script src="{% static 'automations/canvas.js' %}" defer></script>
-
+{% load static %}
+<link rel="stylesheet" href="{% static 'automations/canvas.css' %}">
+<section class="glass-panel" style="padding:18px;box-shadow:none;background:var(--surface-soft)">
+  <span class="eyebrow">Canvas</span>
+  <h2 style="margin:2px 0 6px;font-size:16px">Workflow steps</h2>
+  <p class="muted small-text" style="margin:0 0 12px">Add steps, drag handles to reorder, or open the advanced editor to edit the underlying JSON.</p>
+  <div id="workflow-canvas" class="canvas-nodes"></div>
+  <details style="margin-top:12px">
+    <summary style="cursor:pointer;font-weight:700;font-size:13px;color:var(--text-secondary)">Advanced step data (JSON)</summary>
+    <div style="margin-top:8px">{{ form.definition_text.errors }}{{ form.definition_text }}</div>
+  </details>
+</section>
+<script src="{% static 'automations/canvas.js' %}" defer></script>
