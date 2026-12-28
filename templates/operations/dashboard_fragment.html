@@ -6,6 +6,7 @@
   <a class="ops-card ops-card--violet" href="{% url 'approval_inbox' %}"><span>Pending approvals</span><strong>{{ metrics.pending }}</strong><small>Awaiting review</small></a>
   <a class="ops-card ops-card--mint" href="{% url 'connector_list' %}"><span>Active connections</span><strong>{{ metrics.connected }}</strong><small>Connected and not stopped</small></a>
   <a class="ops-card" href="{% url 'ops_analytics' %}"><span>Published workflows</span><strong>{{ metrics.published }}</strong><small>Available to run</small></a>
+  <a class="ops-card ops-card--mint" href="{% url 'ops_analytics' %}"><span>Estimated annual value</span><strong>{{ current.workspace.currency_code }} {{ value.estimated_value|floatformat:0 }}</strong><small>View savings and ROI</small></a>
 </section>
 <section class="glass-panel ops-panel"><div class="panel-title"><h2>Recent runs</h2><a class="btn btn-glass btn-sm" href="{% url 'ops_runs' %}">All runs</a></div>
 {% for job in recent_jobs %}

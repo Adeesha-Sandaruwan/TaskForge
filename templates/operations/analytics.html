@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}
+{% block title %}Business analytics · TaskForge{% endblock %}
+{% block content %}
+<header class="ops-heading"><div><span class="crumb-pill">Operations / Analytics</span><h1 data-si="ව්‍යාපාර විශ්ලේෂණ">Business analytics</h1><p class="muted">Track planned savings, measured results and the cost of automation.</p></div></header>
+{% include "operations/nav.html" %}
+<section class="ops-cards">
+  <article class="ops-card"><span>Estimated annual value</span><strong>{{ current.workspace.currency_code }} {{ totals.estimated_value|floatformat:0 }}</strong><small>Across all opportunities</small></article>
+  <article class="ops-card ops-card--mint"><span>Measured annual value</span><strong>{{ current.workspace.currency_code }} {{ totals.measured_value|floatformat:0 }}</strong><small>{{ totals.measured_count }} measured opportunities</small></article>
+  <article class="ops-card ops-card--violet"><span>Estimated hours saved</span><strong>{{ totals.estimated_hours|floatformat:1 }}</strong><small>{{ totals.measured_hours|floatformat:1 }} measured hours per year</small></article>
+  <article class="ops-card"><span>First-year cost</span><strong>{{ current.workspace.currency_code }} {{ totals.annual_cost|floatformat:0 }}</strong><small>Implementation + 12 months of running costs</small></article>
+  <article class="ops-card ops-card--mint"><span>Estimated first-year ROI</span><strong>{% if totals.roi != None %}{{ totals.roi }}%{% else %}—{% endif %}</strong><small>Net value divided by first-year cost</small></article>
+</section>
+<section class="glass-panel ops-panel"><h2>Measured results</h2><p class="muted">Annual value for opportunities with recorded results only.</p>
+{% if totals.measured_count %}
+<div class="ops-chart"><label>Estimated · {{ current.workspace.currency_code }} {{ totals.measured_estimate|floatformat:0 }}</label><progress max="100" value="{{ totals.estimate_bar }}">{{ totals.estimate_bar }}%</progress>
+<label>Measured · {{ current.workspace.currency_code }} {{ totals.measured_value|floatformat:0 }}</label><progress class="ops-progress-mint" max="100" value="{{ totals.actual_bar }}">{{ totals.actual_bar }}%</progress></div>
+{% else %}<p class="muted">No measured results yet. Record actual impact on an opportunity after a pilot.</p>{% endif %}
+</section>
+<section class="glass-panel ops-panel"><h2>Opportunity breakdown</h2>
+{% for row in page %}<a class="ops-list-row" href="{% url 'opportunity_detail' row.pk %}"><span><b>{{ row.title }}</b><small>Estimated {{ current.workspace.currency_code }} {{ row.estimated_annual_value|floatformat:0 }} · {{ row.estimated_hours_saved_year|floatformat:1 }} hours</small></span><span>{% if row.measured_on %}Measured {{ current.workspace.currency_code }} {{ row.actual_annual_value|floatformat:0 }}{% else %}Not measured{% endif %}</span></a>
+{% empty %}<p class="muted">Assess a process to start tracking value.</p>{% endfor %}
+{% include "operations/pagination.html" %}</section>
+{% endblock %}
+
