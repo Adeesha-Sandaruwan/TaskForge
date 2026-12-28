@@ -1,0 +1,10 @@
+{% with url_name=request.resolver_match.url_name %}
+<nav class="subnav-pills" aria-label="AI Copilot sections">
+  <a class="subnav-pill {% if url_name == 'ai_home' %}is-active{% endif %}" href="{% url 'ai_home' %}">Overview</a>
+  <a class="subnav-pill {% if url_name == 'ai_ask' %}is-active{% endif %}" href="{% url 'ai_ask' %}">Ask AI</a>
+  <a class="subnav-pill {% if url_name == 'ai_knowledge' %}is-active{% endif %}" href="{% url 'ai_knowledge' %}">Knowledge sources</a>
+  <a class="subnav-pill {% if url_name == 'ai_prompts' %}is-active{% endif %}" href="{% url 'ai_prompts' %}">Prompts</a>
+  <a class="subnav-pill {% if url_name == 'ai_reviews' or url_name == 'ai_review_detail' %}is-active{% endif %}" href="{% url 'ai_reviews' %}">Draft reviews</a>
+  {% if current.can_manage %}<a class="subnav-pill {% if url_name == 'ai_settings' %}is-active{% endif %}" href="{% url 'ai_settings' %}">Settings</a>{% endif %}
+</nav>
+{% endwith %}

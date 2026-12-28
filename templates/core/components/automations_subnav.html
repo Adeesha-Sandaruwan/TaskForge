@@ -1,0 +1,11 @@
+{% with url_name=request.resolver_match.url_name %}
+<nav class="subnav-pills" aria-label="Automations sections">
+  <a class="subnav-pill {% if url_name == 'workflow_list' or url_name == 'workflow_detail' or url_name == 'workflow_versions' or url_name == 'workflow_preview' %}is-active{% endif %}" href="{% url 'workflow_list' %}">Workflows</a>
+  <a class="subnav-pill {% if url_name == 'workflow_create' %}is-active{% endif %}" href="{% url 'workflow_create' %}">+ New workflow</a>
+  <a class="subnav-pill {% if url_name == 'workflow_templates' %}is-active{% endif %}" href="{% url 'workflow_templates' %}">Templates</a>
+  <a class="subnav-pill {% if url_name == 'connector_list' %}is-active{% endif %}" href="{% url 'connector_list' %}">Connections</a>
+  <a class="subnav-pill {% if url_name == 'approval_inbox' %}is-active{% endif %}" href="{% url 'approval_inbox' %}">Approvals</a>
+  <a class="subnav-pill {% if url_name == 'approval_policies' %}is-active{% endif %}" href="{% url 'approval_policies' %}">Rules</a>
+  <a class="subnav-pill {% if url_name == 'webhook_subscriptions' %}is-active{% endif %}" href="{% url 'webhook_subscriptions' %}">Webhooks</a>
+</nav>
+{% endwith %}
