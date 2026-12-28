@@ -17,3 +17,24 @@ class RequestMetricsMiddleware:
         logger.info("http_request",extra={"fields":{"request_id":request_id,"route":match.view_name if match else "unmatched","method":request.method,"status":response.status_code,"duration_ms":round((time.monotonic()-start)*1000,1)}})
         response["X-Request-ID"]=request_id
         return response
+
+import re
+import logging
+
+
+class DriveCallbackLogFilter(logging.Filter):
+
+    def filter(self, record):
+        message = record.getMessage()
+
+        redacted = re.sub(
+            r"(/workspace/ai/drive/callback/)\?[^\s\"]*",
+            r"\1?[REDACTED]",
+            message,
+        )
+
+        if redacted != message:
+            record.msg = redacted
+            record.args = ()
+
+        return True

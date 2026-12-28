@@ -1,0 +1,96 @@
+<section class="glass-panel" style="margin-bottom: 24px;">
+
+    <div class="panel-title">
+        <div>
+            <h2>Google Drive</h2>
+            <p class="muted">
+                Sync selected Drive documents to your
+                workspace knowledge sources.
+            </p>
+        </div>
+
+        {% if drive_connection.status == "connected" %}
+            <span class="badge badge--active">
+                Connected
+            </span>
+        {% elif drive_connection.status == "reauth_required" %}
+            <span class="badge">
+                Reconnect required
+            </span>
+        {% else %}
+            <span class="badge badge--neutral">
+                Not connected
+            </span>
+        {% endif %}
+    </div>
+
+    {% if drive_connection.status == "connected" %}
+
+        <p>
+            <strong>Connected account:</strong>
+            {{ drive_connection.account_email|default:"Google Drive account" }}
+        </p>
+
+        <p>
+            <strong>Last sync:</strong>
+            {{ drive_connection.last_sync_at|default:"Not synced yet" }}
+        </p>
+
+        <p class="muted">
+            Your Drive account is connected.
+            Imported documents require manager approval
+            before AI use.
+        </p>
+
+    {% else %}
+
+        <p class="muted">
+            Connect a Google Drive account using secure
+            read-only authorization.
+            Only selected documents will be imported.
+        </p>
+
+        <form method="post"
+              action="{% url 'drive_connect' %}">
+            {% csrf_token %}
+
+            <button type="submit" class="btn">
+                {% if drive_connection.status == "reauth_required" %}
+                    Reconnect Google Drive
+                {% else %}
+                    Connect Google Drive
+                {% endif %}
+            </button>
+        </form>
+
+    {% endif %}
+
+    {% if drive_connection.last_error %}
+        <p class="muted">
+            <strong>Connection error:</strong>
+            {{ drive_connection.last_error }}
+        </p>
+    {% endif %}
+
+    {% if drive_connection.status == "connected" or drive_connection.status == "reauth_required" %}
+
+        <form method="post"
+              action="{% url 'drive_disconnect' %}"
+              style="margin-top: 16px;">
+
+            {% csrf_token %}
+
+            <button type="submit" class="btn btn-glass">
+                Disconnect
+            </button>
+
+            <p class="muted" style="margin-top: 8px;">
+                Disconnecting removes stored credentials
+                and prevents imported sources from being
+                used in future AI requests.
+            </p>
+        </form>
+
+    {% endif %}
+
+</section>

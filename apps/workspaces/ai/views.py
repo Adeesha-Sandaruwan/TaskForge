@@ -10,6 +10,7 @@ from apps.workspaces.models import AIReview, AIWorkspaceSettings, AIPromptTempla
 from apps.workspaces.views import active_workspace, require_manager
 from .forms import AISettingsForm, AIPromptTemplateForm, KnowledgeDocumentForm
 from .service import approved_sources, generate
+from apps.workspaces.models import GoogleDriveConnection
 
 
 def _workspace(request):
@@ -42,16 +43,63 @@ def settings_view(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def knowledge(request):
-    member = _workspace(request); require_manager(member)
-    form = KnowledgeDocumentForm(request.POST or None, request.FILES or None)
+    member = _workspace(request)
+    require_manager(member)
+
+    form = KnowledgeDocumentForm(
+        request.POST or None,
+        request.FILES or None,
+    )
+
     if request.method == "POST" and form.is_valid():
-        doc = form.save(commit=False); doc.workspace = member.workspace; doc.uploaded_by = request.user
+        doc = form.save(commit=False)
+        doc.workspace = member.workspace
+        doc.uploaded_by = request.user
+
         upload = form.cleaned_data.get("attachment")
-        if upload: doc.source_filename = upload.name[:255]
-        doc.save(); AuditEvent.objects.create(workspace=member.workspace, actor=request.user, action="ai.knowledge_added", target=doc.title, details={"approved": doc.approved_for_ai, "classification": doc.classification})
-        messages.success(request, "Knowledge source saved."); return redirect("ai_knowledge")
-    docs = KnowledgeDocument.objects.filter(workspace=member.workspace)
-    return render(request, "ai/knowledge.html", {"current": member, "form": form, "documents": docs})
+
+        if upload:
+            doc.source_filename = upload.name[:255]
+
+        doc.save()
+
+        AuditEvent.objects.create(
+            workspace=member.workspace,
+            actor=request.user,
+            action="ai.knowledge_added",
+            target=doc.title,
+            details={
+                "approved": doc.approved_for_ai,
+                "classification": doc.classification,
+            },
+        )
+
+        messages.success(request, "Knowledge source saved.")
+        return redirect("ai_knowledge")
+
+    docs = KnowledgeDocument.objects.filter(
+        workspace=member.workspace
+    )
+
+    drive_connection = GoogleDriveConnection.objects.filter(
+        workspace=member.workspace
+    ).values(
+        "status",
+        "account_email",
+        "last_sync_at",
+        "last_error",
+    ).first()
+
+    return render(
+        request,
+        "ai/knowledge.html",
+        {
+            "current": member,
+            "form": form,
+            "documents": docs,
+            "drive_connection": drive_connection,
+        },
+    )
 
 @login_required
 @require_POST

@@ -98,3 +98,20 @@ LOGGING = {
     "loggers": {"taskforge.operations": {"handlers": ["operations"], "level": "INFO", "propagate": False}},
 }
 
+# Redact sensitive Google Drive callback query parameters.
+LOGGING.setdefault("filters", {})[
+    "drive_callback_redaction"
+] = {
+    "()": "apps.core.observability.DriveCallbackLogFilter",
+}
+
+LOGGING["handlers"]["drive_safe_server"] = {
+    "class": "logging.StreamHandler",
+    "filters": ["drive_callback_redaction"],
+}
+
+LOGGING["loggers"]["django.server"] = {
+    "handlers": ["drive_safe_server"],
+    "level": "INFO",
+    "propagate": False,
+}
