@@ -1,5 +1,7 @@
 # TaskForge
 
+See [Operations deployment and usage](docs/operations.md) for the dashboard, run monitoring, analytics and notification worker.
+
 TaskForge helps teams map business operations, find valuable automation opportunities, and create reliable workflows with AI assistance.
 
 ## Current foundation

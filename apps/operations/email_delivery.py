@@ -31,8 +31,7 @@ def deliver_one():
     if allowed and item.recipient.email:
         base = getattr(settings, "PUBLIC_BASE_URL", "").rstrip("/")
         parsed = urlsplit(base)
-        link = "
-" + base + item.path if parsed.scheme in ("https", "http") and parsed.netloc else ""
+        link = chr(10) + base + item.path if parsed.scheme in ("https", "http") and parsed.netloc else ""
         try:
             send_mail("TaskForge: " + item.title, item.body + link, settings.DEFAULT_FROM_EMAIL,
                       [item.recipient.email], fail_silently=False)

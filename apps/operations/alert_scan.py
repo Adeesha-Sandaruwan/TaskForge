@@ -4,13 +4,18 @@ from django.utils import timezone
 from apps.automations.models import Approval, ExecutionJob, ProviderCredential
 from apps.automations.secrets import unseal
 from django.core.exceptions import ImproperlyConfigured
+from django.db.models import Q
 from apps.workspaces.models import Membership
 from .notifications import notify
 
 
 def scan_alerts():
     now = timezone.now()
-    for job in ExecutionJob.objects.filter(state="failed", finished_at__gte=now-timedelta(days=7)).select_related("workspace", "workflow"):
+    recent = now-timedelta(days=7)
+    for job in ExecutionJob.objects.filter(
+        Q(finished_at__gte=recent) | Q(finished_at__isnull=True, created_at__gte=recent),
+        state="failed",
+    ).select_related("workspace", "workflow"):
         notify(job.workspace, [job.requested_by_id], "failure", f"job:{job.pk}:failed:{job.attempts}",
                "Workflow run failed", f"{job.workflow.name} needs attention.",
                reverse("ops_run_detail", args=[job.pk]))

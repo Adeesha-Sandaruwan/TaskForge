@@ -1,6 +1,6 @@
 from datetime import timedelta
 from decimal import Decimal
-from django.db.models import Count, Sum
+from django.db.models import Count, Sum, Q
 from django.utils import timezone
 from apps.automations.models import Approval, Connector, ExecutionJob, Workflow
 from apps.workspaces.models import AutomationOpportunity
@@ -29,7 +29,7 @@ def business_analytics(workspace):
         estimated_hours=Sum("estimated_hours_saved_year"), estimated_value=Sum("estimated_annual_value"),
         implementation=Sum("implementation_cost"), monthly=Sum("monthly_run_cost"),
         measured_hours=Sum("actual_hours_saved_year"), measured_value=Sum("actual_annual_value"),
-        measured_count=Count("id", filter=__import__("django.db.models", fromlist=["Q"]).Q(measured_on__isnull=False)),
+        measured_count=Count("id", filter=Q(measured_on__isnull=False)),
     )
     for key in ("estimated_hours", "estimated_value", "implementation", "monthly", "measured_hours", "measured_value"):
         totals[key] = totals[key] or Decimal(0)

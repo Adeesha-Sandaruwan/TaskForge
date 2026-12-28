@@ -33,7 +33,12 @@ class Command(BaseCommand):
                     logger.exception("Operations alert cycle failed")
                 next_scan = time.monotonic() + 30
             job=claim_job()
-            if job: run_job(job)
+            if job:
+                try:
+                    run_job(job)
+                except Exception:
+                    # The lease will expire and the recovery path will inspect any receipts.
+                    logger.exception("Workflow job %s stopped unexpectedly", job.pk)
             else:
                 for _ in range(interval):
                     if stopping: break
