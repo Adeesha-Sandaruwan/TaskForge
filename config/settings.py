@@ -13,7 +13,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
     "django.contrib.sites",
     "allauth", "allauth.account", "allauth.socialaccount", "allauth.socialaccount.providers.google",
-    "apps.core", "apps.accounts", "apps.workspaces", "apps.automations",
+    "apps.core", "apps.accounts", "apps.workspaces", "apps.automations", "apps.operations",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware", "apps.core.observability.RequestMetricsMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -88,6 +88,7 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="TaskForge <noreply@example.com>")
+PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="")
 
 
 LOGGING = {

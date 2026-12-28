@@ -1,0 +1,16 @@
+{% if metrics.stopped %}<div class="ops-alert" role="alert">Workspace automation is stopped. Review emergency controls in Automations.</div>{% endif %}
+<section class="ops-cards" aria-label="Workspace health">
+  <a class="ops-card" href="{% url 'ops_runs' %}"><span>Runs in period</span><strong>{{ metrics.jobs }}</strong><small>{{ metrics.running }} running · {{ metrics.queued }} queued</small></a>
+  <a class="ops-card ops-card--mint" href="{% url 'ops_runs' %}"><span>Success rate</span><strong>{% if metrics.success_rate != None %}{{ metrics.success_rate }}%{% else %}—{% endif %}</strong><small>Completed runs</small></a>
+  <a class="ops-card ops-card--rose" href="{% url 'ops_runs' %}?state=failed"><span>Failed runs</span><strong>{{ metrics.failed }}</strong><small>Review failures</small></a>
+  <a class="ops-card ops-card--violet" href="{% url 'approval_inbox' %}"><span>Pending approvals</span><strong>{{ metrics.pending }}</strong><small>Awaiting review</small></a>
+  <a class="ops-card ops-card--mint" href="{% url 'connector_list' %}"><span>Active connections</span><strong>{{ metrics.connected }}</strong><small>Connected and not stopped</small></a>
+  <a class="ops-card" href="{% url 'ops_analytics' %}"><span>Published workflows</span><strong>{{ metrics.published }}</strong><small>Available to run</small></a>
+  <a class="ops-card ops-card--mint" href="{% url 'ops_analytics' %}"><span>Estimated annual value</span><strong>{{ current.workspace.currency_code }} {{ value.estimated_value|floatformat:0 }}</strong><small>View savings and ROI</small></a>
+</section>
+<section class="glass-panel ops-panel"><div class="panel-title"><h2>Recent runs</h2><a class="btn btn-glass btn-sm" href="{% url 'ops_runs' %}">All runs</a></div>
+{% for job in recent_jobs %}
+<a class="ops-list-row" href="{% url 'ops_run_detail' job.pk %}"><span><b>{{ job.workflow.name }}</b><small>Run #{{ job.pk }} · {{ job.created_at|date:"M j, Y H:i" }}</small></span><span class="ops-state ops-state--{{ job.state }}">{{ job.get_state_display }}</span></a>
+{% empty %}<p class="muted">No runs yet. Published workflows will appear here when queued.</p>{% endfor %}
+</section>
+

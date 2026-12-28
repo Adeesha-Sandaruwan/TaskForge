@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% block title %}Run history · TaskForge{% endblock %}
+{% block content %}
+<header class="ops-heading"><div><span class="crumb-pill">Operations / Runs</span><h1 data-si="ධාවන ඉතිහාසය">Run history</h1><p class="muted">Review workflow runs and their current status.</p></div></header>
+{% include "operations/nav.html" %}
+<form method="get" class="ops-filter"><label for="state">Run status</label><select id="state" name="state"><option value="">All statuses</option>{% for value,label in states %}<option value="{{ value }}" {% if state == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn btn-glass btn-sm">Filter</button></form>
+<section class="glass-panel ops-panel">
+{% for job in page %}<a class="ops-list-row" href="{% url 'ops_run_detail' job.pk %}"><span><b>{{ job.workflow.name }}</b><small>Run #{{ job.pk }} · {{ job.created_at|date:"M j, Y H:i" }} · {{ job.attempts }} attempt{{ job.attempts|pluralize }}</small></span><span class="ops-state ops-state--{{ job.state }}">{{ job.get_state_display }}</span></a>
+{% empty %}<p class="muted">No runs match this filter.</p>{% endfor %}
+{% include "operations/pagination.html" with query_state=state %}
+</section>
+{% endblock %}
+

@@ -1,9 +1,14 @@
 import signal
 import time
+import logging
 from django.core.management.base import BaseCommand
 from apps.workspaces.models import Workspace
 from apps.automations.governance import refresh_expiry
 from apps.automations.jobs import claim_job,run_job
+from apps.operations.alert_scan import scan_alerts
+from apps.operations.email_delivery import deliver_one
+
+logger = logging.getLogger(__name__)
 
 class Command(BaseCommand):
     help="Run workflow jobs and approval deadlines continuously."
@@ -16,10 +21,24 @@ class Command(BaseCommand):
         signal.signal(signal.SIGTERM,stop)
         if hasattr(signal,"SIGINT"): signal.signal(signal.SIGINT,stop)
         interval=max(1,min(options["interval"],60))
+        next_scan = 0
         while not stopping:
-            for workspace in Workspace.objects.iterator(): refresh_expiry(workspace)
+            if time.monotonic() >= next_scan:
+                try:
+                    for workspace in Workspace.objects.iterator(): refresh_expiry(workspace)
+                    scan_alerts()
+                    for _ in range(100):
+                        if stopping or not deliver_one(): break
+                except Exception:
+                    logger.exception("Operations alert cycle failed")
+                next_scan = time.monotonic() + 30
             job=claim_job()
-            if job: run_job(job)
+            if job:
+                try:
+                    run_job(job)
+                except Exception:
+                    # The lease will expire and the recovery path will inspect any receipts.
+                    logger.exception("Workflow job %s stopped unexpectedly", job.pk)
             else:
                 for _ in range(interval):
                     if stopping: break

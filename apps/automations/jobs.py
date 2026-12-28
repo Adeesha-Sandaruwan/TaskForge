@@ -43,7 +43,14 @@ def run_job(job):
             raise UncertainAction("Provider outcome is uncertain. Check the connection before restarting.") from exc
         except Exception as exc: raise UncertainAction("Provider outcome is uncertain. Check the connection before restarting.") from exc
         receipt.state="done";receipt.result={"ciphertext":seal(result)};receipt.save(update_fields=["state","result"]);return result
-    result=evaluate(job.definition_snapshot.get("steps",[]),job.input_data,executor=dispatch)
+    def progress(logs):
+        # Store only safe step metadata while a run is active. Provider results stay encrypted.
+        safe = [{k: entry[k] for k in ("step", "type", "status") if k in entry} for entry in logs]
+        if safe: safe[-1]["status"] = "running"
+        ExecutionJob.objects.filter(pk=job.pk, lease_token=job.lease_token, state="running").update(
+            output_data={"logs": safe}
+        )
+    result=evaluate(job.definition_snapshot.get("steps",[]),job.input_data,executor=dispatch,on_step=progress)
     with transaction.atomic():
         current=ExecutionJob.objects.select_for_update().get(pk=job.pk)
         if current.lease_token!=job.lease_token or current.state!="running": return

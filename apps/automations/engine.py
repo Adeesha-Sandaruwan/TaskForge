@@ -28,7 +28,7 @@ def resolve(value, data):
     if isinstance(value, list): return [resolve(v, data) for v in value]
     return value
 
-def evaluate(steps, payload, outcome="success", executor=None):
+def evaluate(steps, payload, outcome="success", executor=None, on_step=None):
     if not isinstance(payload, dict): raise ValueError("Sample input must be a JSON object.")
     data, logs, changes = deepcopy(payload), [], []
     budget = [500]
@@ -41,6 +41,8 @@ def evaluate(steps, payload, outcome="success", executor=None):
             step = items[index]; key = f"{prefix}{index}"; kind = step.get("type")
             record = {"key": key, "step": step.get("name", key), "type": kind, "status": "success"}
             logs.append(record)
+            if on_step:
+                on_step(logs)
             if len(logs)==1 and outcome=="unusual_input": record["warning"]="Unusual input scenario. Check required fields and exception paths."
             if len(logs) == 1 and outcome in {"failure", "timeout"}: raise RuntimeError(f"Simulated {outcome}")
             if kind == "validate":
