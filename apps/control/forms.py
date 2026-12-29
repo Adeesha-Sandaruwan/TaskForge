@@ -3,6 +3,7 @@ from django import forms
 from apps.automations.models import Workflow
 from apps.automations.engine import evaluate
 from .models import Environment, Release, Schedule, ReportSchedule, Incident, KPI, RetentionPolicy
+from .schedule_review import planned_actions
 
 
 class ZoneForm(forms.ModelForm):
@@ -33,14 +34,19 @@ class ScheduleForm(ZoneForm):
         self.fields["release"].queryset = Release.objects.filter(environment__workspace=workspace,
             environment__enabled=True, state="active", risk__in=["low","medium"]).select_related("workflow","environment")
         self.fields["release"].label_from_instance = lambda r: f"{r.workflow.name} · {r.environment.name} · v{r.source_version}"
+        self.fields["payload"].required = False
+        self.fields["payload"].help_text = "JSON object of sample input. Leave blank for an empty object."
+        self.workspace = workspace
         self.fields["weekday"].help_text = "Monday = 0, Sunday = 6."
+    def clean_payload(self):
+        value = self.cleaned_data.get("payload")
+        return {} if value is None else value
     def clean(self):
         data = super().clean()
         release, payload = data.get("release"), data.get("payload")
         if release and isinstance(payload, dict):
-            result = evaluate(release.definition.get("steps", []), payload)
-            if result["state"] != "succeeded" or result["changes"]:
-                self.add_error("payload", "Use valid sample input for a workflow without external actions.")
+            try: planned_actions(release, payload, self.workspace)
+            except ValueError as exc: self.add_error("payload", str(exc))
         elif release and payload is not None:
             self.add_error("payload", "Enter a JSON object.")
         return data

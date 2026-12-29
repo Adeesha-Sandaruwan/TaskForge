@@ -8,4 +8,5 @@
 {% if current.can_manage %}<button class="btn btn-glass">Archive selected</button>{% endif %}</form>{% empty %}<p>No matching names found.</p>{% endfor %}</section>
 <section class="glass-panel ops-panel"><h2>Retention policy</h2><p class="muted">When enabled, old notifications and report snapshots are deleted by the worker. Audit and execution history remain intact.</p>
 {% if current.can_manage %}<form method="post" class="control-form">{% csrf_token %}{{ form.as_p }}<button class="btn">Save policy</button></form>{% endif %}</section>
+{% endblock %}
 

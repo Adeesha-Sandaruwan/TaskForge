@@ -8,10 +8,12 @@
 {% if s.last_error %}<p class="ops-alert">{{ s.last_error }}</p>{% endif %}</div>
 <div><span class="ops-state">{% if s.enabled %}Enabled{% else %}Paused{% endif %}</span>
 {% if current.can_manage %}<a class="btn btn-glass btn-sm" href="{% url 'control_schedule_edit' s.pk %}">Edit</a>
+<a class="btn btn-glass btn-sm" href="{% url 'control_schedule_review' s.pk %}">Review actions</a>
 <form method="post">{% csrf_token %}<input type="hidden" name="schedule" value="{{ s.pk }}"><button class="btn btn-glass btn-sm" name="action" value="toggle">{% if s.enabled %}Pause{% else %}Enable{% endif %}</button></form>{% endif %}</div></article>
 {% empty %}<p class="muted">No schedules yet. Approve an environment release first.</p>{% endfor %}</section>
 {% if current.can_manage %}<section class="glass-panel ops-panel"><h2>{% if editing %}Edit schedule{% else %}Create schedule{% endif %}</h2>
-<p class="muted">Use a JSON object for sample input. Editing pauses the schedule until you enable it again. External actions require individual review.</p>
-<form method="post" class="control-form">{% csrf_token %}{{ form.as_p }}<button class="btn">Save schedule</button></form></section>{% endif %}
+<p class="muted">Use a JSON object for fixed input. Editing pauses the schedule and clears approval. External actions require an independent review of the recurring plan.</p>
+{% if preview %}<p class="ops-alert">Next occurrence: {{ preview|date:"M j, Y H:i T" }}</p>{% endif %}
+<form method="post" class="control-form">{% csrf_token %}{{ form.as_p }}<button class="btn btn-glass" name="action" value="preview">Preview next run</button><button class="btn" name="action" value="save">Save schedule</button></form></section>{% endif %}
 {% endblock %}
 

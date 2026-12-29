@@ -3,6 +3,14 @@
 <nav class="subnav-pills control-nav" aria-label="Control center sections">
 <a class="subnav-pill {% if request.resolver_match.url_name == 'control_releases' %}is-active{% endif %}" href="{% url 'control_releases' %}">Environments & releases</a>
 <a class="subnav-pill {% if request.resolver_match.url_name == 'control_schedules' or request.resolver_match.url_name == 'control_schedule_edit' %}is-active{% endif %}" href="{% url 'control_schedules' %}">Schedules</a>
+<a class="subnav-pill" href="{% url 'control_search' %}">Search</a>
+<a class="subnav-pill" href="{% url 'control_reports' %}">Reports</a>
+<a class="subnav-pill" href="{% url 'control_incidents' %}">Incidents</a>
+<a class="subnav-pill" href="{% url 'control_kpis' %}">KPIs</a>
+<a class="subnav-pill" href="{% url 'control_usage' %}">Usage</a>
+<a class="subnav-pill" href="{% url 'control_marketplace' %}">Integrations</a>
+<a class="subnav-pill" href="{% url 'control_data' %}">Data</a>
+<a class="subnav-pill" href="{% url 'control_security' %}">Security</a>
 {% block control_nav %}{% endblock %}
 </nav>
 {% block control_content %}{% endblock %}

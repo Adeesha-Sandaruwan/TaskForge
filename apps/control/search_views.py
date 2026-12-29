@@ -11,5 +11,5 @@ def search(request):
     member = membership(request)
     query = request.GET.get("q", "")[:100]
     return render(request, "control/search.html", {"current":member, "query":query,
-        "results":search_workspace(member.workspace, query)})
+        "results":search_workspace(member.workspace, query, member.can_manage)})
 

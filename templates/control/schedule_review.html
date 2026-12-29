@@ -1,0 +1,10 @@
+{% extends "control/base.html" %}
+{% block title %}Review scheduled actions · TaskForge{% endblock %}
+{% block control_content %}
+<header class="ops-heading"><div><span class="crumb-pill">Schedule review</span><h1>{{ rule.name }}</h1><p class="muted">{{ rule.frequency }} · {{ rule.local_time }} · {{ rule.timezone_name }}</p></div></header>
+<section class="glass-panel ops-panel"><h2>Exact recurring action plan</h2>
+<p class="muted">Approval permits these actions to repeat on the saved schedule. Changes to the schedule or plan require another review.</p>
+{% if error %}<p class="ops-alert">{{ error }}</p>{% else %}<pre class="source-block">{{ plan }}</pre>
+<form method="post">{% csrf_token %}<input type="hidden" name="plan_hash" value="{{ plan_hash }}"><button class="btn">Approve recurring plan</button></form>{% endif %}
+</section>
+{% endblock %}

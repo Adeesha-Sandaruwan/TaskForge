@@ -11,6 +11,7 @@ from .forms import ScheduleForm
 from .models import Environment, Release, Schedule
 from .releases import audit, propose_release, review_release
 from .scheduling import next_slot
+from .schedule_review import planned_actions, plan_hash, review_schedule
 
 
 @login_required
@@ -68,6 +69,12 @@ def schedules(request, pk=None):
             else:
                 if rule.release.state != "active" or not rule.release.environment.enabled:
                     messages.error(request, "Choose an active release before enabling."); return redirect("control_schedules")
+                try:
+                    changes = planned_actions(rule.release, rule.payload, ws)
+                    if changes and rule.approved_hash != plan_hash(rule, changes):
+                        raise ValueError("Have an independent manager review the scheduled actions first.")
+                except ValueError as exc:
+                    messages.error(request, str(exc)); return redirect("control_schedules")
                 rule.enabled = True
                 rule.next_run = next_slot(rule, timezone.now())
                 rule.last_error = ""
@@ -77,7 +84,14 @@ def schedules(request, pk=None):
         form = ScheduleForm(request.POST, instance=item, workspace=ws)
         if form.is_valid():
             rule = form.save(commit=False)
+            if action == "preview":
+                return render(request, "control/schedules.html", {
+                    "current":member, "form":form, "editing":item,
+                    "preview":next_slot(rule, timezone.now()),
+                    "schedules":ws.schedules.select_related("release__workflow","release__environment").order_by("name"),
+                })
             rule.workspace, rule.owner, rule.enabled = ws, request.user, False
+            rule.approved_by, rule.approved_at, rule.approved_hash = None, None, ""
             rule.next_run = next_slot(rule, timezone.now())
             rule.last_error = ""
             rule.save()
@@ -86,4 +100,47 @@ def schedules(request, pk=None):
             return redirect("control_schedules")
     return render(request, "control/schedules.html", {"current":member, "form":form, "editing":item,
         "schedules":ws.schedules.select_related("release__workflow","release__environment").order_by("name")})
+
+
+@login_required
+@never_cache
+def release_compare(request, pk):
+    import difflib
+    import json
+    member = membership(request)
+    release = get_object_or_404(Release.objects.select_related("workflow","environment"), pk=pk,
+                                environment__workspace=member.workspace)
+    previous = Release.objects.filter(environment=release.environment, workflow=release.workflow,
+                                      state="active").exclude(pk=release.pk).first()
+    if release.state == "active":
+        previous = Release.objects.filter(environment=release.environment, workflow=release.workflow,
+                                          state="superseded").exclude(pk=release.pk).first()
+    before = json.dumps(previous.definition if previous else {}, indent=2, sort_keys=True).splitlines()
+    after = json.dumps(release.definition, indent=2, sort_keys=True).splitlines()
+    diff = "\n".join(difflib.unified_diff(before, after, fromfile="Active release", tofile="Selected release", lineterm=""))
+    return render(request, "control/compare.html", {"current":member,"release":release,"diff":diff})
+
+
+@login_required
+@never_cache
+def schedule_review(request, pk):
+    import json
+    member = membership(request)
+    require_manager(member)
+    rule = get_object_or_404(Schedule.objects.select_related("release", "workspace"), pk=pk, workspace=member.workspace)
+    changes, error = [], ""
+    try: changes = planned_actions(rule.release, rule.payload, member.workspace)
+    except ValueError as exc: error = str(exc)
+    if request.method == "POST":
+        if error:
+            messages.error(request, error)
+        else:
+            try:
+                review_schedule(rule, request.user, request.POST.get("plan_hash", ""))
+                messages.success(request, "Scheduled action plan approved.")
+            except ValidationError as exc: messages.error(request, exc.messages[0])
+        return redirect("control_schedules")
+    return render(request, "control/schedule_review.html", {"current":member, "rule":rule,
+                  "plan":json.dumps(changes, indent=2), "error":error,
+                  "plan_hash":plan_hash(rule, changes)})
 

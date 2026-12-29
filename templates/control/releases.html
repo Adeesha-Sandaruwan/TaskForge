@@ -17,6 +17,7 @@
 <section class="glass-panel ops-panel"><h2>Release history</h2>
 {% for r in releases %}<article class="ops-notification"><div><b>{{ r.workflow.name }} · {{ r.environment.name }} · v{{ r.source_version }}</b><p>{{ r.summary }}</p><small>{{ r.state }} · Proposed by {{ r.proposed_by }} · {{ r.created_at|date:"M j, Y H:i" }}</small>
 {% if r.review_reason %}<p>Review: {{ r.review_reason }}</p>{% endif %}</div>
+<a class="btn btn-glass btn-sm" href="{% url 'control_release_compare' r.pk %}">Compare</a>
 {% if current.can_manage and r.state == 'pending' %}<form method="post" class="control-form">{% csrf_token %}<input type="hidden" name="release" value="{{ r.pk }}"><label>Review reason<input name="reason" required maxlength="500"></label><div><button class="btn btn-sm" name="action" value="approve">Approve</button> <button class="btn btn-glass btn-sm" name="action" value="reject">Reject</button></div></form>{% endif %}
 {% if current.can_manage and r.state == 'superseded' %}<form method="post" class="control-form">{% csrf_token %}<input type="hidden" name="release" value="{{ r.pk }}"><input type="hidden" name="environment" value="{{ r.environment_id }}"><input type="hidden" name="workflow" value="{{ r.workflow_id }}"><label>Rollback reason<input name="summary" maxlength="240" required></label><button class="btn btn-glass btn-sm" name="action" value="rollback">Propose rollback</button></form>{% endif %}
 </article>{% empty %}<p class="muted">No releases proposed yet.</p>{% endfor %}</section>

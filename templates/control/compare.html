@@ -1,0 +1,8 @@
+{% extends "control/base.html" %}
+{% block title %}Compare release · TaskForge{% endblock %}
+{% block control_content %}
+<header class="ops-heading"><div><span class="crumb-pill">Release comparison</span><h1>{{ release.workflow.name }} · v{{ release.source_version }}</h1><p class="muted">{{ release.environment.name }} · {{ release.summary }}</p></div>
+<a class="btn btn-glass" href="{% url 'control_releases' %}">Back to releases</a></header>
+<section class="glass-panel ops-panel"><h2>Definition changes</h2>{% if diff %}<pre class="source-block">{{ diff }}</pre>{% else %}<p class="muted">No differences from the comparison version.</p>{% endif %}</section>
+{% endblock %}
+

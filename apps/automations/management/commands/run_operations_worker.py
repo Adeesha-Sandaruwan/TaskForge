@@ -26,19 +26,21 @@ class Command(BaseCommand):
         if hasattr(signal,"SIGINT"): signal.signal(signal.SIGINT,stop)
         interval=max(1,min(options["interval"],60))
         next_scan = 0
+        next_retention = 0
         while not stopping:
             if time.monotonic() >= next_scan:
-                try:
+                def expiry():
                     for workspace in Workspace.objects.iterator(): refresh_expiry(workspace)
-                    queue_due_schedules()
-                    run_due_reports()
-                    scan_incidents()
-                    apply_retention()
-                    scan_alerts()
+                def emails():
                     for _ in range(100):
                         if stopping or not deliver_one(): break
-                except Exception:
-                    logger.exception("Operations alert cycle failed")
+                tasks = [expiry, queue_due_schedules, run_due_reports, scan_incidents, scan_alerts, emails]
+                if time.monotonic() >= next_retention:
+                    tasks.append(apply_retention)
+                    next_retention = time.monotonic() + 86400
+                for task in tasks:
+                    try: task()
+                    except Exception: logger.exception("Operations task %s failed", task.__name__)
                 next_scan = time.monotonic() + 30
             job=claim_job()
             if job:

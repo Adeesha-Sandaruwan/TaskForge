@@ -4,7 +4,7 @@ from apps.workspaces.models import BusinessProcess, KnowledgeDocument, ProcessDo
 from apps.automations.models import Workflow, Approval
 
 
-def search_workspace(workspace, query):
+def search_workspace(workspace, query, can_manage=False):
     q = query.strip()[:100]
     if len(q) < 2: return []
     sources = [
@@ -15,6 +15,8 @@ def search_workspace(workspace, query):
         ("Opportunities", AutomationOpportunity.objects.filter(workspace=workspace, title__icontains=q), "title", "opportunity_detail"),
         ("Approvals", Approval.objects.filter(workspace=workspace).filter(Q(reason__icontains=q)|Q(workflow__name__icontains=q)), "reason", "approval_inbox"),
     ]
+    if not can_manage:
+        sources = [source for source in sources if source[0] != "Knowledge"]
     results = []
     for label, qs, field, route in sources:
         items = []

@@ -1,0 +1,18 @@
+.control-nav { display:flex; flex-wrap:wrap; gap:.45rem; }
+.control-form { display:grid; gap:.75rem; max-width:680px; min-width:0; }
+.control-form p,.control-form label { display:grid; gap:.4rem; margin:0; }
+.control-form input,.control-form select,.control-form textarea { width:100%; min-width:0; }
+.control-form .btn { justify-self:start; }
+.control-form .helptext,.control-form small { color:var(--muted); }
+.control-form .errorlist { color:#dc5264; }
+.control-nav .subnav-pill:focus-visible,.control-form :focus-visible { outline:3px solid var(--brand); outline-offset:3px; }
+.canvas-map { overflow:auto; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--surface-soft); margin:1rem 0; }
+.canvas-map svg { display:block; min-width:460px; width:100%; }
+.canvas-map rect { fill:var(--surface-strong); stroke:var(--brand); stroke-width:1.5; }
+.canvas-map text { fill:var(--text); font-size:12px; }
+.canvas-map path { stroke:var(--muted); fill:none; stroke-width:1.5; }
+.canvas-map marker path { fill:var(--muted); stroke:none; }
+.canvas-map [role=button]:focus rect { stroke-width:4; }
+@media(max-width:600px) { .control-nav { flex-wrap:nowrap; overflow-x:auto; padding-bottom:.5rem; } .control-nav a { flex:none; } .control-form .btn { width:100%; } }
+@media(prefers-reduced-motion:reduce) { .control-nav * { scroll-behavior:auto!important; } }
+

@@ -7,6 +7,7 @@ from apps.automations.engine import evaluate
 from apps.automations.models import ExecutionJob
 from apps.workspaces.models import Membership
 from .models import Schedule
+from .schedule_review import planned_actions, plan_hash
 
 
 def next_slot(rule, after):
@@ -45,12 +46,16 @@ def queue_due_schedules():
                 error = "The release or workflow is no longer active."
             elif workflow.emergency_stopped or rule.workspace.automation_emergency_stopped:
                 error = "Execution is stopped."
-            elif release.risk not in ("low","medium"):
+            elif release.risk not in ("low","medium") or workflow.risk not in ("low","medium"):
                 error = "High-risk workflows require individual approval."
             else:
-                result = evaluate(release.definition.get("steps", []), rule.payload)
-                if result["state"] != "succeeded" or result["changes"]:
-                    error = "Scheduled runs must pass validation and contain no external actions."
+                try:
+                    changes = planned_actions(release, rule.payload, rule.workspace)
+                    if changes and (not rule.approved_by_id or rule.approved_hash != plan_hash(rule, changes)
+                                    or not Membership.objects.filter(workspace=rule.workspace, user_id=rule.approved_by_id,
+                                        role__in=["owner","admin"]).exists()):
+                        error = "Scheduled external actions need independent review."
+                except ValueError as exc: error = str(exc)
             if error:
                 rule.enabled = False
                 rule.last_error = error
@@ -60,7 +65,7 @@ def queue_due_schedules():
                     idempotency_key=f"schedule:{rule.pk}:{slot.isoformat()}",
                     defaults={"workspace":rule.workspace, "workflow":workflow, "requested_by":rule.owner,
                               "input_data":rule.payload, "definition_snapshot":release.definition,
-                              "version_number":release.source_version, "run_at":now},
+                              "version_number":release.source_version, "planned_changes":changes, "run_at":now},
                 )
                 rule.last_run = slot
                 rule.next_run = next_slot(rule, now)
