@@ -1,7 +1,9 @@
 from django.urls import path
-from . import release_views, search_views, report_views, incident_views, kpi_views, usage_views
+from . import release_views, search_views, report_views, incident_views, kpi_views, usage_views, admin_views
 
 urlpatterns = [
+    path("data/", admin_views.data_admin, name="control_data"),
+    path("marketplace/", admin_views.marketplace, name="control_marketplace"),
     path("usage/", usage_views.usage, name="control_usage"),
     path("kpis/", kpi_views.kpis, name="control_kpis"),
     path("kpis/<int:pk>/", kpi_views.kpis, name="control_kpi_edit"),
