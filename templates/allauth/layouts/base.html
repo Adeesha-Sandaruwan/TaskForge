@@ -1,5 +1,5 @@
 {% load i18n static %}<!doctype html>
-<html lang="en">
+<html lang="{{ request.session.language|default:'en' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="{% static 'core/taskforge.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body data-theme="{{ request.session.theme|default:'light' }}">
   <header class="public-header">
     <nav class="public-nav">
       <a class="sidebar-brand" style="padding:0" href="/">
@@ -36,5 +36,6 @@
     </section>
   </main>
   {% block extra_body %}{% endblock %}
+  <script src="{% static 'core/localization.js' %}" defer></script>
 </body>
 </html>

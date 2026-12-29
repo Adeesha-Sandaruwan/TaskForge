@@ -1,0 +1,8 @@
+{% extends "control/base.html" %}
+{% block title %}Integration catalog · TaskForge{% endblock %}
+{% block control_content %}
+<header class="ops-heading"><div><span class="crumb-pill">Control center</span><h1>Integration catalog</h1><p class="muted">Explore supported actions and required permissions.</p></div><a class="btn btn-glass" href="{% url 'connector_list' %}">Manage connections</a></header>
+<section class="ops-cards">{% for item in items %}<article class="ops-card"><span>{{ item.category|title }}</span><strong>{{ item.name }}</strong><small>{% if item.connected %}Connected{% else %}Not connected{% endif %}</small>
+<details><summary>Actions and permissions</summary><ul>{% for op in item.operations %}<li>{{ op }}</li>{% endfor %}</ul><p class="muted">Requested scopes</p><ul>{% for scope in item.scopes %}<li>{{ scope }}</li>{% endfor %}</ul></details></article>{% endfor %}</section>
+{% endblock %}
+

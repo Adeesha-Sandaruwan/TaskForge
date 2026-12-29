@@ -1,0 +1,12 @@
+{% extends "control/base.html" %}
+{% block title %}Data governance · TaskForge{% endblock %}
+{% block control_content %}
+<header class="ops-heading"><div><span class="crumb-pill">Control center</span><h1>Data governance</h1><p class="muted">Review duplicate process names and manage retention.</p></div></header>
+<section class="glass-panel ops-panel"><h2>Possible duplicates</h2><p class="muted">Names are compared after removing punctuation and spaces. Review before archiving.</p>
+{% for group in duplicates %}<form method="post" class="control-form">{% csrf_token %}<input type="hidden" name="action" value="archive">
+{% for p in group %}<label class="ops-check"><input type="checkbox" name="process" value="{{ p.pk }}">{{ p.title }} · #{{ p.pk }}</label>{% endfor %}
+{% if current.can_manage %}<button class="btn btn-glass">Archive selected</button>{% endif %}</form>{% empty %}<p>No matching names found.</p>{% endfor %}</section>
+<section class="glass-panel ops-panel"><h2>Retention policy</h2><p class="muted">When enabled, old notifications and report snapshots are deleted by the worker. Audit and execution history remain intact.</p>
+{% if current.can_manage %}<form method="post" class="control-form">{% csrf_token %}{{ form.as_p }}<button class="btn">Save policy</button></form>{% endif %}</section>
+{% endblock %}
+

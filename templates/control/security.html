@@ -1,0 +1,11 @@
+{% extends "control/base.html" %}
+{% block title %}Account security · TaskForge{% endblock %}
+{% block control_content %}
+<header class="ops-heading"><div><span class="crumb-pill">Account</span><h1>Security settings</h1><p class="muted">Protect your account and manage signed-in sessions.</p></div></header>
+<section class="glass-panel ops-panel"><h2>Two-factor authentication</h2><p class="muted">Set up an authenticator app, recovery codes or a security key.</p><a class="btn" href="{% url 'mfa_index' %}">Manage two-factor authentication</a></section>
+<section class="glass-panel ops-panel"><h2>Active sessions</h2>
+{% for s in sessions %}<div class="ops-list-row"><span><b>{% if s.current %}This session{% else %}Other session{% endif %}</b><small>Expires {{ s.expires|date:"M j, Y H:i" }}</small></span>
+<form method="post">{% csrf_token %}<button class="btn btn-glass btn-sm" name="session" value="{{ s.id }}">Revoke</button></form></div>
+{% empty %}<p class="muted">No active sessions found.</p>{% endfor %}</section>
+{% endblock %}
+

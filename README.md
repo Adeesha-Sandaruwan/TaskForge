@@ -2,6 +2,8 @@
 
 See [Operations deployment and usage](docs/operations.md) for the dashboard, run monitoring, analytics and notification worker.
 
+See [Control center](docs/control-center.md) for scheduling, releases, reports, security and deployment setup.
+
 TaskForge helps teams map business operations, find valuable automation opportunities, and create reliable workflows with AI assistance.
 
 ## Current foundation

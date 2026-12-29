@@ -1,0 +1,10 @@
+{% extends "control/base.html" %}
+{% block title %}Search · TaskForge{% endblock %}
+{% block control_content %}
+<header class="ops-heading"><div><span class="crumb-pill">Control center</span><h1>Search workspace</h1><p class="muted">Find workflows, processes, documents and opportunities.</p></div></header>
+<section class="glass-panel ops-panel"><form method="get" class="ops-filter"><label for="search">Search records</label><input id="search" name="q" value="{{ query }}" maxlength="100" minlength="2" placeholder="Enter at least two characters" required><button class="btn">Search</button></form></section>
+{% for group in results %}<section class="glass-panel ops-panel"><h2>{{ group.label }}</h2>
+{% for item in group.items %}<a class="ops-list-row" href="{{ item.url }}"><b>{{ item.title }}</b><span>→</span></a>{% endfor %}</section>
+{% empty %}{% if query %}<p class="muted">No matching records found.</p>{% endif %}{% endfor %}
+{% endblock %}
+

@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'core/taskforge.css' %}">
   <link rel="stylesheet" href="{% static 'core/operations.css' %}">
+  <link rel="stylesheet" href="{% static 'core/control.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
 <body style="--brand:{{ request.session.brand_color|default:'#4f63ff' }}" data-theme="{{ request.session.theme|default:'light' }}">
@@ -34,6 +35,10 @@
       </div>
 
       <nav class="sidebar-nav">
+        <a class="nav-item {% if request.resolver_match.url_name|slice:':8' == 'control_' %}is-active{% endif %}" href="{% url 'control_releases' %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          <span data-si="පාලන මධ්‍යස්ථානය">Control center</span>
+        </a>
         <a class="nav-item {% if url_name == 'ops_dashboard' or url_name == 'ops_runs' or url_name == 'ops_run_detail' or url_name == 'ops_analytics' or url_name == 'ops_notifications' %}is-active{% endif %}" href="{% url 'ops_dashboard' %}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
           <span data-si="මෙහෙයුම්">Operations</span>
@@ -142,6 +147,7 @@
               <a href="{% url 'workspace_profile' %}" role="menuitem">Company settings</a>
               <a href="{% url 'workspace_create' %}" role="menuitem">+ New workspace</a>
               <a href="{% url 'ai_settings' %}" role="menuitem">AI governance</a>
+              <a href="{% url 'control_security' %}" role="menuitem">Account security</a>
               <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}
                 <button class="menu-link danger" type="submit" data-en="Sign out" data-si="ඉවත් වන්න">Sign out</button>
@@ -191,6 +197,10 @@
         <span class="kbd-hint">ESC</span>
       </div>
       <div class="cmd-list" id="tf-cmd-list">
+        <a class="cmd-item" href="{% url 'control_search' %}" data-keywords="search global find records">Search workspace <small>Control</small></a>
+        <a class="cmd-item" href="{% url 'control_schedules' %}" data-keywords="schedule recurring timer">Schedules <small>Control</small></a>
+        <a class="cmd-item" href="{% url 'control_incidents' %}" data-keywords="incident failure resolution">Incidents <small>Control</small></a>
+        <a class="cmd-item" href="{% url 'control_reports' %}" data-keywords="reports scheduled management">Reports <small>Control</small></a>
         <a class="cmd-item" href="{% url 'workspace_dashboard' %}" data-keywords="overview dashboard home">Overview <small>Workspace</small></a>
         <a class="cmd-item" href="{% url 'workspace_profile' %}" data-keywords="company profile business settings">Company Profile <small>Setup</small></a>
         <a class="cmd-item" href="{% url 'workspace_invite' %}" data-keywords="team members invite roles access">Team Access <small>People</small></a>
@@ -235,6 +245,7 @@
 {% endwith %}
 
   <script src="{% static 'core/taskforge.js' %}" defer></script>
+  <script src="{% static 'core/localization.js' %}" defer></script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>

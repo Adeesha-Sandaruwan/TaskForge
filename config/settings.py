@@ -12,8 +12,8 @@ INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
     "django.contrib.sites",
-    "allauth", "allauth.account", "allauth.socialaccount", "allauth.socialaccount.providers.google",
-    "apps.core", "apps.accounts", "apps.workspaces", "apps.automations", "apps.operations",
+    "allauth", "allauth.account", "allauth.socialaccount", "allauth.socialaccount.providers.google", "allauth.mfa",
+    "apps.core", "apps.accounts", "apps.workspaces", "apps.automations", "apps.operations", "apps.control",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware", "apps.core.observability.RequestMetricsMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -45,6 +45,10 @@ SOCIALACCOUNT_ADAPTER = "apps.accounts.adapters.TaskForgeSocialAdapter"
 SOCIALACCOUNT_EMAIL_VERIFICATION = "mandatory"
 SOCIALACCOUNT_PROVIDERS = {"google": {"APP": {"client_id": env("GOOGLE_CLIENT_ID", default=""), "secret": env("GOOGLE_CLIENT_SECRET", default=""), "key": ""}, "SCOPE": ["profile", "email"]}}
 GOOGLE_LOGIN_ENABLED = bool(env("GOOGLE_CLIENT_ID", default="") and env("GOOGLE_CLIENT_SECRET", default=""))
+MFA_ADAPTER = "apps.control.mfa_adapter.EncryptedMFAAdapter"
+MFA_TOTP_ISSUER = "TaskForge"
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"]
+MFA_ENCRYPTION_KEY = env("MFA_ENCRYPTION_KEY", default="")
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "workspace_dashboard"
 LOGOUT_REDIRECT_URL = "home"
@@ -89,6 +93,7 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="TaskForge <noreply@example.com>")
 PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="")
+AI_MODEL_PRICES = env.json("AI_MODEL_PRICES", default={})
 
 
 LOGGING = {

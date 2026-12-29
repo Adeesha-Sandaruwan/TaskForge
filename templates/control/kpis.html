@@ -1,0 +1,12 @@
+{% extends "control/base.html" %}
+{% block title %}Business KPIs · TaskForge{% endblock %}
+{% block control_content %}
+<header class="ops-heading"><div><span class="crumb-pill">Control center</span><h1>Business KPIs</h1><p class="muted">Track department targets and measured results.</p></div></header>
+<section class="glass-panel ops-panel"><h2>Targets</h2>
+{% for k in kpis %}<div class="ops-notification"><div><b>{{ k.name }}</b><small>{{ k.department }} · {{ k.period_end }}</small><p>Target {{ k.target }} {{ k.unit }} · Actual {{ k.actual|default_if_none:"Not recorded" }}</p></div>
+{% if current.can_manage %}<a class="btn btn-glass btn-sm" href="{% url 'control_kpi_edit' k.pk %}">Edit</a>{% endif %}</div>
+{% empty %}<p class="muted">No targets recorded.</p>{% endfor %}</section>
+{% if current.can_manage %}<section class="glass-panel ops-panel"><h2>{% if item %}Edit KPI{% else %}Add KPI{% endif %}</h2>
+<form method="post" class="control-form">{% csrf_token %}{{ form.as_p }}<button class="btn">Save KPI</button></form></section>{% endif %}
+{% endblock %}
+
