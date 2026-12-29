@@ -1,7 +1,9 @@
 from django.urls import path
-from . import release_views, search_views, report_views
+from . import release_views, search_views, report_views, incident_views
 
 urlpatterns = [
+    path("incidents/", incident_views.incidents, name="control_incidents"),
+    path("incidents/<int:pk>/", incident_views.incidents, name="control_incident_detail"),
     path("reports/", report_views.reports, name="control_reports"),
     path("reports/<int:pk>/", report_views.report_detail, name="control_report_detail"),
     path("search/", search_views.search, name="control_search"),

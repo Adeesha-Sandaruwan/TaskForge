@@ -1,0 +1,13 @@
+{% extends "control/base.html" %}
+{% block title %}Incidents · TaskForge{% endblock %}
+{% block control_content %}
+<header class="ops-heading"><div><span class="crumb-pill">Control center</span><h1>Incident management</h1><p class="muted">Assign, investigate and resolve operational issues.</p></div></header>
+{% if item %}<section class="glass-panel ops-panel"><h2>{{ item.title }}</h2><p>{{ item.get_severity_display }} · {{ item.get_state_display }} · {{ item.owner|default:"Unassigned" }}</p><p>{{ item.details }}</p>{% if item.job_id %}<a class="btn btn-glass" href="{% url 'ops_run_detail' item.job_id %}">Review run</a>{% endif %}</section>{% endif %}
+<section class="glass-panel ops-panel"><h2>Incident register</h2>
+<form class="ops-filter" method="get"><label>State<select name="state"><option value="">All</option><option value="open">Open</option><option value="investigating">Investigating</option><option value="resolved">Resolved</option></select></label><button class="btn btn-glass btn-sm">Filter</button></form>
+{% for incident in incidents %}<a class="ops-list-row" href="{% url 'control_incident_detail' incident.pk %}"><span><b>{{ incident.title }}</b><small>{{ incident.owner|default:"Unassigned" }} · {{ incident.created_at|date:"M j H:i" }}</small></span><span class="ops-state">{{ incident.get_severity_display }} · {{ incident.get_state_display }}</span></a>
+{% empty %}<p class="muted">No matching incidents.</p>{% endfor %}</section>
+{% if current.can_manage %}<section class="glass-panel ops-panel"><h2>{% if item %}Update incident{% else %}Log an incident{% endif %}</h2>
+<form method="post" class="control-form">{% csrf_token %}{{ form.as_p }}<button class="btn">Save incident</button></form></section>{% endif %}
+{% endblock %}
+
