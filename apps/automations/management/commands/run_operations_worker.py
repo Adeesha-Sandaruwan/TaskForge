@@ -9,6 +9,7 @@ from apps.operations.alert_scan import scan_alerts
 from apps.operations.email_delivery import deliver_one
 from apps.control.scheduling import queue_due_schedules
 from apps.control.reporting import run_due_reports
+from apps.control.incidents import scan_incidents
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,7 @@ class Command(BaseCommand):
                     for workspace in Workspace.objects.iterator(): refresh_expiry(workspace)
                     queue_due_schedules()
                     run_due_reports()
+                    scan_incidents()
                     scan_alerts()
                     for _ in range(100):
                         if stopping or not deliver_one(): break
