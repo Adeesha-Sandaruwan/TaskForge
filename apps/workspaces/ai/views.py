@@ -94,8 +94,11 @@ def ask(request):
         messages.error(request, "AI is disabled or external processing has not been approved by a workspace admin."); return redirect("ai_ask")
     sources = approved_sources(ws, question)
     try:
-        answer = generate(model=settings.model, instructions=settings.system_instructions, question=question, sources=sources, purpose=purpose)
-    except (ImproperlyConfigured, RuntimeError) as exc:
+        from apps.control.usage import reserve_usage, record_ai_cost
+        usage_key = reserve_usage(ws.pk, "ai")
+        answer = generate(model=settings.model, instructions=settings.system_instructions, question=question, sources=sources, purpose=purpose,
+                          usage_callback=lambda usage: record_ai_cost(ws.pk, usage_key, usage, settings.model))
+    except (ImproperlyConfigured, RuntimeError, ValueError) as exc:
         messages.error(request, str(exc)); return redirect("ai_ask")
     review = AIReview.objects.create(workspace=ws, created_by=request.user, purpose=purpose, title=question[:180], content=answer, sources=[{k: s[k] for k in ("kind", "id", "title", "url")} for s in sources], model=settings.model)
     AuditEvent.objects.create(workspace=ws, actor=request.user, action="ai.draft_created", target=f"review:{review.pk}", details={"purpose": purpose, "model": settings.model, "source_count": len(sources), "sources": review.sources, "review_required": settings.require_review})

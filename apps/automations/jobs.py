@@ -23,6 +23,13 @@ def claim_job():
         return job
 
 def run_job(job):
+    from apps.control.usage import reserve_usage
+    try:
+        reserve_usage(job.workspace_id, "workflow", f"workflow:{job.pk}")
+    except ValueError as exc:
+        ExecutionJob.objects.filter(pk=job.pk, lease_token=job.lease_token, state="running").update(
+            state="failed", error=str(exc), finished_at=timezone.now(), lease_token="", lease_until=None)
+        return
     from .providers import execute_action
     from .providers.http import ProviderError
     def dispatch(change):
@@ -32,6 +39,7 @@ def run_job(job):
         if current.state!="running" or current.lease_token!=job.lease_token or current.workflow.state!="published" or current.workflow.emergency_stopped or current.workspace.automation_emergency_stopped:
             raise RuntimeError("Execution stopped.")
         ExecutionJob.objects.filter(pk=job.pk,lease_token=job.lease_token,state="running").update(lease_until=timezone.now()+timedelta(minutes=10))
+        reserve_usage(job.workspace_id, "connector", f"connector:{job.pk}:{change['key']}")
         receipt,created=StepReceipt.objects.get_or_create(job=job,step_key=change["key"])
         if not created:
             if receipt.state=="done": return unseal(receipt.result["ciphertext"])

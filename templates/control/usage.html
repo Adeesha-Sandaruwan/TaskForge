@@ -1,0 +1,9 @@
+{% extends "control/base.html" %}
+{% block title %}Usage · TaskForge{% endblock %}
+{% block control_content %}
+<header class="ops-heading"><div><span class="crumb-pill">Control center</span><h1>Workspace usage</h1><p class="muted">Current UTC month. Counts include attempted operations.</p></div></header>
+<section class="ops-cards">{% for row in rows %}<article class="ops-card"><span>{{ row.kind|title }}</span><strong>{{ row.units }}</strong><small>{% if row.cost != None %}Estimated AI cost USD {{ row.cost }}{% else %}Cost unavailable{% endif %}</small></article>{% empty %}<p class="muted">No usage recorded this month.</p>{% endfor %}</section>
+<section class="glass-panel ops-panel"><h2>Monthly limits</h2>{% for limit in limits %}<p>{{ limit.kind|title }}: {{ limit.monthly_limit }}</p>{% empty %}<p class="muted">No limits configured.</p>{% endfor %}
+{% if current.can_manage %}<form method="post" class="control-form">{% csrf_token %}{{ form.as_p }}<button class="btn">Save limit</button></form>{% endif %}</section>
+{% endblock %}
+

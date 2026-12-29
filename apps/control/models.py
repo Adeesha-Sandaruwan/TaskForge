@@ -49,5 +49,5 @@ class Schedule(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
-from .records import ReportSchedule, ReportRun, Incident, KPI, UsageEvent, RetentionPolicy
+from .records import ReportSchedule, ReportRun, Incident, KPI, UsageEvent, RetentionPolicy, UsageLimit
 

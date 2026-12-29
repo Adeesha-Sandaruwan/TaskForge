@@ -71,3 +71,11 @@ class RetentionPolicy(models.Model):
     enabled = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
+
+class UsageLimit(models.Model):
+    workspace = models.ForeignKey("workspaces.Workspace", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=16, choices=[(x,x.title()) for x in ("ai","workflow","connector")])
+    monthly_limit = models.PositiveBigIntegerField()
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["workspace","kind"], name="unique_usage_limit")]
+

@@ -35,7 +35,7 @@ def approved_sources(workspace, query, limit=6):
     return records[:limit]
 
 
-def generate(*, model, instructions, question, sources, purpose):
+def generate(*, model, instructions, question, sources, purpose, usage_callback=None):
     api_key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not api_key:
         raise ImproperlyConfigured("AI is enabled but OPENAI_API_KEY is not configured on the server.")
@@ -49,6 +49,8 @@ def generate(*, model, instructions, question, sources, purpose):
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
         raise RuntimeError("AI provider request failed. Check server configuration and provider availability.") from exc
     text = data.get("output_text")
+    if usage_callback and isinstance(data.get("usage"), dict):
+        usage_callback(data["usage"])
     if not text:
         text = "\n".join(item.get("text", "") for block in data.get("output", []) for item in block.get("content", []) if item.get("type") == "output_text")
     if not text:
