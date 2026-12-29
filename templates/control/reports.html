@@ -1,0 +1,15 @@
+{% extends "control/base.html" %}
+{% block title %}Reports · TaskForge{% endblock %}
+{% block control_content %}
+<header class="ops-heading"><div><span class="crumb-pill">Control center</span><h1>Business reports</h1><p class="muted">Schedule management reports and review saved snapshots.</p></div></header>
+<section class="glass-panel ops-panel"><h2>Scheduled reports</h2>
+{% for rule in rules %}<div class="ops-list-row"><span><b>{{ rule.name }}</b><small>{{ rule.frequency }} · {{ rule.timezone_name }} · Next {{ rule.next_run|date:"M j H:i" }}</small>{% if rule.last_error %}<p>{{ rule.last_error }}</p>{% endif %}</span>
+{% if current.can_manage and rule.owner_id == request.user.pk %}<form method="post">{% csrf_token %}<input type="hidden" name="schedule" value="{{ rule.pk }}"><button class="btn btn-glass btn-sm" name="action" value="toggle">{% if rule.enabled %}Pause{% else %}Enable{% endif %}</button></form>{% endif %}</div>
+{% empty %}<p class="muted">No reports scheduled.</p>{% endfor %}</section>
+<section class="glass-panel ops-panel"><h2>Report history</h2>
+{% for run in runs %}<a class="ops-list-row" href="{% url 'control_report_detail' run.pk %}"><b>{{ run.schedule.name }}</b><span>{{ run.created_at|date:"M j, Y H:i" }} →</span></a>
+{% empty %}<p class="muted">Reports will appear after their first scheduled run.</p>{% endfor %}</section>
+{% if current.can_manage %}<section class="glass-panel ops-panel"><h2>Schedule a report</h2><p class="muted">Reports appear in your notifications. Enable business report emails in notification preferences.</p>
+<form method="post" class="control-form">{% csrf_token %}{{ form.as_p }}<button class="btn">Schedule report</button></form></section>{% endif %}
+{% endblock %}
+

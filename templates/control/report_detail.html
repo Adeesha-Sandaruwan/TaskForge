@@ -1,0 +1,8 @@
+{% extends "control/base.html" %}
+{% block title %}Report snapshot · TaskForge{% endblock %}
+{% block control_content %}
+<header class="ops-heading"><div><span class="crumb-pill">Report snapshot</span><h1>{{ run.schedule.name }}</h1><p class="muted">Generated {{ run.created_at|date:"M j, Y H:i" }}</p></div></header>
+<section class="glass-panel ops-panel"><h2>Run health</h2><p>{{ run.snapshot.health.jobs }} runs · {{ run.snapshot.health.failed }} failures · {{ run.snapshot.health.pending }} pending approvals</p></section>
+<section class="glass-panel ops-panel"><h2>Annual value</h2><p>Estimated {{ run.snapshot.currency }} {{ run.snapshot.value.estimated_value }}</p><p>Measured {{ run.snapshot.currency }} {{ run.snapshot.value.measured_value }}</p><p>First-year cost {{ run.snapshot.currency }} {{ run.snapshot.value.annual_cost }}</p><p>Estimated ROI {{ run.snapshot.value.roi|default:"Unavailable" }}%</p></section>
+{% endblock %}
+
