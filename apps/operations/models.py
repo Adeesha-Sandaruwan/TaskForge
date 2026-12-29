@@ -9,6 +9,9 @@ class Notification(models.Model):
         APPROVAL = "approval", "Approval request"
         ESCALATION = "escalation", "Approval escalation"
         EXPIRY = "expiry", "Connection needs attention"
+        REPORT = "report", "Business reports"
+        INCIDENT = "incident", "Incident updates"
+        SECURITY = "security", "Security alerts"
 
     workspace = models.ForeignKey("workspaces.Workspace", on_delete=models.CASCADE)
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
