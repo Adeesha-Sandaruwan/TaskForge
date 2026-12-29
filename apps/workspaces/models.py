@@ -298,3 +298,163 @@ class AutomationOpportunity(models.Model):
         return self.title
 
 
+# ============================================================
+# Google Drive Knowledge Connector
+# ============================================================
+
+
+class GoogleDriveConnection(models.Model):
+
+    class Status(models.TextChoices):
+        DISCONNECTED = "disconnected", "Disconnected"
+        CONNECTED = "connected", "Connected"
+        REAUTH_REQUIRED = "reauth_required", "Reconnect required"
+
+    workspace = models.OneToOneField(
+        Workspace,
+        on_delete=models.CASCADE,
+        related_name="google_drive_connection",
+    )
+
+    account_email = models.EmailField(blank=True)
+    account_id = models.CharField(max_length=255, blank=True)
+
+    status = models.CharField(
+        max_length=24,
+        choices=Status.choices,
+        default=Status.DISCONNECTED,
+    )
+
+    connected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+
+    connected_at = models.DateTimeField(null=True, blank=True)
+    last_sync_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Google Drive - {self.workspace.name}"
+
+
+class GoogleDriveCredential(models.Model):
+
+    connection = models.OneToOneField(
+        GoogleDriveConnection,
+        on_delete=models.CASCADE,
+        related_name="credential",
+    )
+
+    # Store only encrypted OAuth credentials.
+    ciphertext = models.TextField(editable=False)
+
+    expires_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class GoogleDriveSelection(models.Model):
+
+    class Kind(models.TextChoices):
+        FILE = "file", "File"
+        FOLDER = "folder", "Folder"
+
+    connection = models.ForeignKey(
+        GoogleDriveConnection,
+        on_delete=models.CASCADE,
+        related_name="selections",
+    )
+
+    remote_id = models.CharField(max_length=255)
+    name = models.CharField(max_length=255)
+
+    kind = models.CharField(
+        max_length=10,
+        choices=Kind.choices,
+    )
+
+    active = models.BooleanField(default=True)
+
+    selected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["connection", "remote_id"],
+                name="unique_google_drive_selection",
+            )
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class GoogleDriveFile(models.Model):
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        SYNCED = "synced", "Synced"
+        UNSUPPORTED = "unsupported", "Unsupported format"
+        UNAVAILABLE = "unavailable", "Unavailable"
+        ERROR = "error", "Sync error"
+
+    connection = models.ForeignKey(
+        GoogleDriveConnection,
+        on_delete=models.CASCADE,
+        related_name="files",
+    )
+
+    knowledge_document = models.OneToOneField(
+        KnowledgeDocument,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="drive_source",
+    )
+
+    remote_id = models.CharField(max_length=255)
+    name = models.CharField(max_length=255)
+    mime_type = models.CharField(max_length=255, blank=True)
+
+    owner_name = models.CharField(max_length=255, blank=True)
+    owner_email = models.EmailField(blank=True)
+    source_url = models.URLField(max_length=500, blank=True)
+
+    modified_at = models.DateTimeField(null=True, blank=True)
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+    last_checked_at = models.DateTimeField(null=True, blank=True)
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+
+    last_error = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["connection", "remote_id"],
+                name="unique_google_drive_file",
+            )
+        ]
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name

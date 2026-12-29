@@ -1,5 +1,6 @@
 from django.urls import path
 from . import views
+from . import drive_views
 
 urlpatterns = [
     path("", views.home, name="ai_home"),
@@ -11,4 +12,21 @@ urlpatterns = [
     path("prompts/", views.prompts, name="ai_prompts"),
     path("reviews/", views.review_list, name="ai_reviews"),
     path("reviews/<int:review_id>/", views.review_detail, name="ai_review_detail"),
+    path(
+    "drive/connect/",
+    drive_views.drive_connect,
+    name="drive_connect",
+),
+
+path(
+    "drive/callback/",
+    drive_views.drive_callback,
+    name="drive_callback",
+),
+
+path(
+    "drive/disconnect/",
+    drive_views.drive_disconnect,
+    name="drive_disconnect",
+),
 ]
