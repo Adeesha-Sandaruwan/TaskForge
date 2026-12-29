@@ -13,7 +13,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
     "django.contrib.sites",
     "allauth", "allauth.account", "allauth.socialaccount", "allauth.socialaccount.providers.google",
-    "apps.core", "apps.accounts", "apps.workspaces", "apps.automations", "apps.operations",
+    "apps.core", "apps.accounts", "apps.workspaces", "apps.automations", "apps.operations", "apps.control",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware", "apps.core.observability.RequestMetricsMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware",
