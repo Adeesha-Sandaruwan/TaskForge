@@ -7,6 +7,7 @@ from apps.automations.governance import refresh_expiry
 from apps.automations.jobs import claim_job,run_job
 from apps.operations.alert_scan import scan_alerts
 from apps.operations.email_delivery import deliver_one
+from apps.control.scheduling import queue_due_schedules
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +27,7 @@ class Command(BaseCommand):
             if time.monotonic() >= next_scan:
                 try:
                     for workspace in Workspace.objects.iterator(): refresh_expiry(workspace)
+                    queue_due_schedules()
                     scan_alerts()
                     for _ in range(100):
                         if stopping or not deliver_one(): break
