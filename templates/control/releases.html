@@ -1,0 +1,24 @@
+{% extends "control/base.html" %}
+{% block title %}Environments & releases · TaskForge{% endblock %}
+{% block control_content %}
+<header class="ops-heading"><div><span class="crumb-pill">Control center</span><h1>Environments & releases</h1><p class="muted">Review and promote published workflow versions across environments.</p></div></header>
+<section class="glass-panel ops-panel"><h2>Environments</h2>
+{% for env in environments %}<div class="ops-list-row"><b>{{ env.name }}</b><span class="ops-state">{% if env.enabled %}Enabled{% else %}Disabled{% endif %}</span>
+{% if current.can_manage %}<form method="post">{% csrf_token %}<input type="hidden" name="environment" value="{{ env.pk }}"><button class="btn btn-glass btn-sm" name="action" value="toggle">{% if env.enabled %}Disable{% else %}Enable{% endif %}</button></form>{% endif %}</div>
+{% empty %}<p class="muted">Create development, staging and production environments to start.</p>
+{% if current.can_manage %}<form method="post">{% csrf_token %}<button class="btn" name="action" value="initialize">Create environments</button></form>{% endif %}{% endfor %}</section>
+{% if current.can_manage and environments %}
+<section class="glass-panel ops-panel"><h2>Propose a release</h2>
+<form method="post" class="control-form">{% csrf_token %}
+<label>Environment<select name="environment" required>{% for env in environments %}{% if env.enabled %}<option value="{{ env.pk }}">{{ env.name }}</option>{% endif %}{% endfor %}</select></label>
+<label>Published workflow<select name="workflow" required>{% for w in workflows %}<option value="{{ w.pk }}">{{ w.name }} · v{{ w.current_version }}</option>{% endfor %}</select></label>
+<label>Change summary<input name="summary" maxlength="240" required></label>
+<button class="btn" name="action" value="propose">Send for review</button></form></section>{% endif %}
+<section class="glass-panel ops-panel"><h2>Release history</h2>
+{% for r in releases %}<article class="ops-notification"><div><b>{{ r.workflow.name }} · {{ r.environment.name }} · v{{ r.source_version }}</b><p>{{ r.summary }}</p><small>{{ r.state }} · Proposed by {{ r.proposed_by }} · {{ r.created_at|date:"M j, Y H:i" }}</small>
+{% if r.review_reason %}<p>Review: {{ r.review_reason }}</p>{% endif %}</div>
+{% if current.can_manage and r.state == 'pending' %}<form method="post" class="control-form">{% csrf_token %}<input type="hidden" name="release" value="{{ r.pk }}"><label>Review reason<input name="reason" required maxlength="500"></label><div><button class="btn btn-sm" name="action" value="approve">Approve</button> <button class="btn btn-glass btn-sm" name="action" value="reject">Reject</button></div></form>{% endif %}
+{% if current.can_manage and r.state == 'superseded' %}<form method="post" class="control-form">{% csrf_token %}<input type="hidden" name="release" value="{{ r.pk }}"><input type="hidden" name="environment" value="{{ r.environment_id }}"><input type="hidden" name="workflow" value="{{ r.workflow_id }}"><label>Rollback reason<input name="summary" maxlength="240" required></label><button class="btn btn-glass btn-sm" name="action" value="rollback">Propose rollback</button></form>{% endif %}
+</article>{% empty %}<p class="muted">No releases proposed yet.</p>{% endfor %}</section>
+{% endblock %}
+
