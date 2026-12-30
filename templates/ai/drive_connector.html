@@ -42,6 +42,12 @@
             before AI use.
         </p>
 
+        <a href="{% url 'drive_files' %}"
+           class="btn"
+           style="margin-top: 12px;">
+            Select files &amp; folders
+        </a>
+
     {% else %}
 
         <p class="muted">
@@ -52,24 +58,30 @@
 
         <form method="post"
               action="{% url 'drive_connect' %}">
+
             {% csrf_token %}
 
             <button type="submit" class="btn">
+
                 {% if drive_connection.status == "reauth_required" %}
                     Reconnect Google Drive
                 {% else %}
                     Connect Google Drive
                 {% endif %}
+
             </button>
+
         </form>
 
     {% endif %}
 
     {% if drive_connection.last_error %}
+
         <p class="muted">
             <strong>Connection error:</strong>
             {{ drive_connection.last_error }}
         </p>
+
     {% endif %}
 
     {% if drive_connection.status == "connected" or drive_connection.status == "reauth_required" %}
@@ -89,6 +101,7 @@
                 and prevents imported sources from being
                 used in future AI requests.
             </p>
+
         </form>
 
     {% endif %}

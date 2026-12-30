@@ -1,6 +1,7 @@
 from django.urls import path
 from . import views
 from . import drive_views
+from . import drive_selection_views
 
 urlpatterns = [
     path("", views.home, name="ai_home"),
@@ -29,4 +30,15 @@ path(
     drive_views.drive_disconnect,
     name="drive_disconnect",
 ),
+
+    path(
+        "drive/files/",
+        drive_selection_views.drive_files,
+        name="drive_files",
+    ),
+    path(
+        "drive/selection/",
+        drive_selection_views.drive_selection,
+        name="drive_selection",
+    ),
 ]
