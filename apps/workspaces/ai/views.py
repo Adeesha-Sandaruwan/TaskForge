@@ -12,6 +12,10 @@ from .forms import AISettingsForm, AIPromptTemplateForm, KnowledgeDocumentForm
 from .service import approved_sources, generate
 from apps.workspaces.models import GoogleDriveConnection
 
+from django.db import transaction
+from apps.workspaces.models import GoogleDriveFile
+from .drive_api import SUPPORTED_MIME_TYPES
+
 
 def _workspace(request):
     membership = active_workspace(request)
@@ -104,12 +108,106 @@ def knowledge(request):
 @login_required
 @require_POST
 def knowledge_approval(request, document_id):
-    member = _workspace(request); require_manager(member)
-    doc = get_object_or_404(KnowledgeDocument, pk=document_id, workspace=member.workspace)
-    doc.approved_for_ai = not doc.approved_for_ai; doc.save(update_fields=["approved_for_ai"])
-    AuditEvent.objects.create(workspace=member.workspace, actor=request.user, action="ai.knowledge_approval_changed", target=doc.title, details={"approved": doc.approved_for_ai})
-    return redirect("ai_knowledge")
+    member = _workspace(request)
+    require_manager(member)
 
+    with transaction.atomic():
+
+        doc = get_object_or_404(
+            KnowledgeDocument,
+            pk=document_id,
+            workspace=member.workspace,
+        )
+
+        connection_id = GoogleDriveFile.objects.filter(
+            knowledge_document_id=doc.pk
+        ).values_list(
+            "connection_id",
+            flat=True,
+        ).first()
+
+        drive_file = None
+        connection = None
+
+        if connection_id:
+            connection = (
+                GoogleDriveConnection.objects
+                .select_for_update()
+                .filter(
+                    pk=connection_id,
+                    workspace_id=member.workspace_id,
+                )
+                .first()
+            )
+
+            if not connection:
+                messages.error(
+                    request,
+                    "Invalid Drive source.",
+                )
+
+                return redirect("ai_knowledge")
+
+            drive_file = GoogleDriveFile.objects.filter(
+                connection=connection,
+                knowledge_document_id=doc.pk,
+            ).first()
+
+            if not drive_file:
+                messages.error(
+                    request,
+                    "Drive source is unavailable.",
+                )
+
+                return redirect("ai_knowledge")
+
+        doc = get_object_or_404(
+            KnowledgeDocument.objects.select_for_update(),
+            pk=document_id,
+            workspace=member.workspace,
+        )
+
+        if not doc.approved_for_ai and drive_file:
+            if (
+                connection.status
+                != GoogleDriveConnection.Status.CONNECTED
+
+                or drive_file.status
+                != GoogleDriveFile.Status.SYNCED
+
+                or drive_file.mime_type
+                not in SUPPORTED_MIME_TYPES
+            ):
+                messages.error(
+                    request,
+                    "Sync this Drive document successfully "
+                    "before approving it for AI.",
+                )
+
+                return redirect("ai_knowledge")
+
+        doc.approved_for_ai = not doc.approved_for_ai
+
+        doc.save(
+            update_fields=["approved_for_ai"]
+        )
+
+        AuditEvent.objects.create(
+            workspace=member.workspace,
+            actor=request.user,
+            action="ai.knowledge_approval_changed",
+            target=doc.title,
+            details={
+                "approved": doc.approved_for_ai,
+            },
+        )
+
+    messages.success(
+        request,
+        "AI source approval updated.",
+    )
+
+    return redirect("ai_knowledge")
 @login_required
 @require_http_methods(["GET", "POST"])
 def prompts(request):
