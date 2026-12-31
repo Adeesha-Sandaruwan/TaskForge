@@ -25,6 +25,8 @@ DRIVE_API_URL = "https://www.googleapis.com/drive/v3"
 class GoogleDriveError(RuntimeError):
     """Safe error message for Google Drive operations."""
 
+class GoogleDriveAuthError(GoogleDriveError):
+    """Google authorization must be renewed."""
 
 @sensitive_variables()
 def oauth_config():
@@ -108,8 +110,22 @@ def request_tokens(fields):
         ) from None
 
     if response.status_code != 200:
+        try:
+            error = response.json().get("error")
+        except (ValueError, AttributeError):
+            error = None
+
+        if (
+            fields.get("grant_type") == "refresh_token"
+            and error == "invalid_grant"
+        ):
+            raise GoogleDriveAuthError(
+                "Google Drive access expired or was revoked. "
+                "Please reconnect."
+            )
+
         raise GoogleDriveError(
-            "Google authorization failed. Please reconnect."
+            "Google authorization failed. Please try again."
         )
 
     try:
@@ -134,7 +150,6 @@ def request_tokens(fields):
         )
 
     return tokens
-
 
 @sensitive_variables()
 def exchange_code(code, verifier):

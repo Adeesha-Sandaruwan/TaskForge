@@ -1,0 +1,233 @@
+{% extends "core/base.html" %}
+
+{% block title %}Google Drive Sources · TaskForge{% endblock %}
+
+{% block content %}
+
+<section class="page-banner page-banner--emerald">
+    <div class="page-banner-left">
+        <div>
+            <h1>Google Drive sources</h1>
+            <p>
+                Choose the files and folders you want to
+                import into your workspace.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="glass-panel" style="margin-bottom: 24px;">
+
+    <div class="panel-title">
+        <h2>Selected sources</h2>
+
+        <span class="badge badge--active">
+            {{ selections|length }} selected
+        </span>
+    </div>
+
+    {% for item in selections %}
+
+        <article class="review-card">
+
+            <div class="catalog-main">
+                <b>{{ item.name }}</b>
+
+                <p class="muted">
+                    {{ item.kind|title }}
+                </p>
+            </div>
+
+            <form method="post"
+                  action="{% url 'drive_selection' %}">
+
+                {% csrf_token %}
+
+                <input type="hidden" name="action" value="remove">
+                <input type="hidden" name="remote_id"
+                       value="{{ item.remote_id }}">
+                <input type="hidden" name="connection_id"
+                       value="{{ connection_id }}">
+                <input type="hidden" name="folder"
+                       value="{{ folder_id }}">
+                <input type="hidden" name="q"
+                       value="{{ search }}">
+
+                <button type="submit" class="btn btn-glass btn-sm">
+                    Remove
+                </button>
+
+            </form>
+
+        </article>
+
+    {% empty %}
+
+        <p class="muted">No sources selected yet.</p>
+
+    {% endfor %}
+
+    <p class="muted">
+        Selecting a folder will include its supported documents
+        when synchronization is implemented.
+    </p>
+
+</section>
+
+<section class="glass-panel">
+
+    <div class="panel-title">
+        <h2>{{ folder_name }}</h2>
+
+        <a href="{% url 'ai_knowledge' %}"
+           class="btn btn-glass btn-sm">
+            Back to Knowledge Sources
+        </a>
+    </div>
+
+    {% if folder_id %}
+
+        <a href="{% url 'drive_files' %}" class="btn btn-glass btn-sm">
+            All Drive files
+        </a>
+
+    {% endif %}
+
+    <form method="get"
+          action="{% url 'drive_files' %}"
+          style="display:flex; gap:12px; margin:20px 0; flex-wrap:wrap;">
+
+        <input type="hidden" name="folder"
+               value="{{ folder_id }}">
+
+        <input type="search"
+               name="q"
+               value="{{ search }}"
+               placeholder="Search files and folders..."
+               style="flex:1; min-width:180px;">
+
+        <button type="submit" class="btn">
+            Search
+        </button>
+
+    </form>
+
+    {% for file in files %}
+
+        <article class="review-card">
+
+            <span class="process-badge">
+
+                {% if file.kind == "folder" %}
+                    📁
+                {% elif file.kind == "file" %}
+                    📄
+                {% else %}
+                    📎
+                {% endif %}
+
+            </span>
+
+            <div class="catalog-main">
+
+                <b>{{ file.name }}</b>
+
+                <p class="muted">
+                    {{ file.kind|title }} ·
+                    Owner: {{ file.owner }}
+                </p>
+
+                {% if file.selected %}
+
+                    <span class="badge badge--active">
+                        Selected
+                    </span>
+
+                {% elif file.kind == "unsupported" %}
+
+                    <span class="badge badge--neutral">
+                        Unsupported format
+                    </span>
+
+                {% elif not file.selectable %}
+
+                    <span class="badge badge--neutral">
+                        Download restricted
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+
+                {% if file.kind == "folder" %}
+
+                    <a href="?folder={{ file.id|urlencode }}"
+                       class="btn btn-glass btn-sm">
+                        Open
+                    </a>
+
+                {% endif %}
+
+                {% if file.selectable and not file.selected %}
+
+                    <form method="post"
+                          action="{% url 'drive_selection' %}">
+
+                        {% csrf_token %}
+
+                        <input type="hidden" name="action"
+                               value="select">
+                        <input type="hidden" name="remote_id"
+                               value="{{ file.id }}">
+                        <input type="hidden" name="connection_id"
+                               value="{{ connection_id }}">
+                        <input type="hidden" name="folder"
+                               value="{{ folder_id }}">
+                        <input type="hidden" name="q"
+                               value="{{ search }}">
+
+                        <button type="submit" class="btn btn-sm">
+                            Select
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+            </div>
+
+        </article>
+
+    {% empty %}
+
+        {% if load_failed %}
+
+            <p class="muted">
+                Unable to load Drive files. Please try again.
+            </p>
+
+        {% else %}
+
+            <p class="muted">
+                No matching files or folders found.
+            </p>
+
+        {% endif %}
+
+    {% endfor %}
+
+    {% if next_url %}
+
+        <a href="{{ next_url }}"
+           class="btn btn-glass"
+           style="margin-top:20px;">
+            Next page
+        </a>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}
