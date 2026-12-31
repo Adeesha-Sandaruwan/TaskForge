@@ -1,0 +1,33 @@
+Welcome to TaskForge — a calm, governed business automation workspace designed to help teams map how work actually happens, discover the highest-value opportunities to automate, draft operating documents with AI, and run safe, human-reviewed workflows.
+
+Let's start right here on the homepage. TaskForge greets visitors with a clean, frosted-glass interface built for clarity. Right up front, you can see the core promise: make your business run smoother. As we scroll down, the live capability marquee highlights the tools and integrations TaskForge connects with — from Gmail, Google Sheets, and Google Calendar, to HubSpot, Zendesk, Xero, Jira, and signed webhooks.
+
+Below that is our interactive four-stage workflow flow. You can click through each stage — Map Process, Score ROI, Draft with AI, and Approve and Run — to see how an idea moves safely from raw operational notes to a guarded, monitored workflow. Everything here adapts seamlessly between light and dark themes, and supports both English and Sinhala labels.
+
+Now, let's sign in and step inside the workspace. New users can sign up with email verification or Google sign-in, and the platform even supports multi-factor authentication with authenticator apps, recovery codes, and WebAuthn passkeys.
+
+Once you're inside the Workspace Overview, you'll notice the persistent navigation sidebar on the left, a global Command Palette you can open anytime with Control K, a notification bell for unread alerts, and quick toggles for language and theme. If it's your first visit, a guided four-step tour walks you through the basics.
+
+Under Company Profile, workspace owners manage business details, create separate isolated workspaces, and switch between them effortlessly. Under Team Access, owners and admins can invite coworkers using secure links that expire after seven days, assign owner, admin, member, or viewer roles, and group people into review teams. Every profile and team change is captured in a read-only audit log.
+
+Next, let's look at Data Imports. Teams can upload CSV or Excel files up to two megabytes and one thousand rows — or start instantly from the downloadable sample file. Every upload is previewed before confirmation, keeping all imported business records strictly workspace-scoped.
+
+Now we move into the heart of discovery: the Process Catalog. Here, teams document every business process — including its owner, team, lifecycle state, risk level, data classification, connected systems, inputs, outputs, handoffs, policy references, and step-by-step flow. You can attach interview notes and reference documents, and view a live visual step preview. Every time you save, TaskForge creates an immutable version snapshot, so you can compare revisions or restore an older version at any time. Plus, powerful search, filtering, and formula-safe CSV exports make reporting effortless.
+
+From any process — or across the entire catalog at once — you can click Assess Automation to open Automation Opportunities. Rather than guessing, TaskForge uses a transparent, deterministic heuristic to calculate estimated annual manual hours, automatable share by risk level, annual dollar value, implementation cost, monthly run cost, and time to value. The priority score blends value, readiness, effort, and risk. You can inspect every formula, override assumptions, flag high-risk processes for human oversight, compare candidates side by side, and even record actual pilot results to compare measured impact against your original estimate.
+
+Now let's head into Intelligence: the AI Copilot. Inside AI Copilot, teams can ask questions, summarize approved material, and draft standard operating procedures. Importantly, AI outputs are strictly grounded in workspace-approved Knowledge Sources and always include citations back to source records. Teams can save Reusable Prompts for consistent summaries and exception checks, and configure provider, model, and external processing permissions under AI Settings. Best of all, every AI-generated output lands in the Human Review Queue as a draft — nothing touches live business systems until an authorized teammate reviews and approves or rejects it.
+
+When you're ready to turn insight into action, open Automations — the Workflow Studio. Owners and admins can build versioned workflows visually using triggers, actions, conditions, branches, loops, field transforms, and validation steps. You can start from scratch or launch quickly from the Workflow Template Library, inspect generated workflow documentation, and compare or restore past JSON versions.
+
+Before anything runs, the safe simulator lets you preview structural paths, sample payloads, and even failure or timeout cases with zero external side effects. Under Connections, teams connect business systems like Gmail, Google Calendar, Google Sheets, HubSpot, Zendesk, Xero, and Jira via scoped OAuth — with credentials Fernet-encrypted and never stored inside workflow definitions. For external triggers, signed Webhook Subscriptions protect endpoints using HMAC-SHA256 signatures, timestamps, and duplicate-event protection.
+
+Governance is built right into the Approval Inbox and Approval Rules. Owners and admins can define multi-stage review roles, risk or amount thresholds, backup reviewers, and expiry deadlines. Requesters can never approve their own workflows, and every run preview must match the approved actions before execution. Under Governance, Emergency Stop controls let you pause affected jobs and invalidate worker leases with a single click.
+
+Once workflows are live, Operations gives you full visibility. The Operations Dashboard tracks live health, the Runs screen lets you inspect step-by-step execution logs and retry failed jobs safely, Analytics surfaces performance trends, and the Notification Inbox keeps your team alerted to every action that needs attention.
+
+Finally, the Control Center brings enterprise administration together in one place. Here, you'll find Global Search across workspace records, Releases with side-by-side comparison, recurring Schedules with review gates, Incident Tracking for resolving failures, scheduled Management Reports, KPI tracking, Usage monitoring, Data administration, Marketplace templates, and Account Security controls for two-factor authentication.
+
+And under the hood, dedicated health and readiness endpoints keep production deployments observable and reliable.
+
+From discovering bottlenecks and scoring real ROI, to drafting with governed AI, simulating workflows safely, requiring human approvals, and monitoring every live run — that's TaskForge. Thoughtful automation for better work. Thank you for watching.
