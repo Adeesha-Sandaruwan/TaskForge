@@ -78,7 +78,7 @@
   {% for item in reviews %}
     <div class="table-row">
       <span class="badge {% if item.state == 'approved' %}badge--approved{% elif item.state == 'rejected' %}badge--rejected{% else %}badge--pending{% endif %}">{{ item.get_state_display }}</span>
-      <span><a href="{% url 'ai_review_detail' item.pk %}"><b>{{ item.title|default:item.get_purpose_display|default:item.purpose }}</b></a><small>{{ item.created_at|date:"M j, Y" }}</small></span>
+      <span><a href="{% url 'ai_review_detail' item.pk %}"><b>{{ item.title|default:item.purpose }}</b></a><small>{{ item.created_at|date:"M j, Y" }}</small></span>
     </div>
   {% empty %}
     <div class="empty-state" style="padding:28px 16px">

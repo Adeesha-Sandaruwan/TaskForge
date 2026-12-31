@@ -1,56 +1,365 @@
 {% extends "core/base.html" %}
 {% load static %}
 {% block title %}TaskForge — Business automation workspace{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/landing.css' %}">
+{% endblock %}
+
 {% block content %}
-<section class="landing-hero">
-  <div>
-    <span class="crumb-pill">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2 14.5 9.5 22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>
-      Business automation workspace
-    </span>
-    <h1><span class="text-gradient">Make your business run smoother.</span></h1>
-    <p>Map how work gets done, score worthwhile automation opportunities, draft SOPs with governed AI, and launch reliable human-reviewed workflows in one luminous workspace.</p>
-    <div class="head-actions">
-      <a class="btn" href="{% url 'signup' %}">Get started free →</a>
-      <a class="btn btn-glass" href="{% url 'login' %}">Sign in</a>
+<div class="tf-scroll-progress" id="tf-scroll-progress" aria-hidden="true"></div>
+<div class="tf-aurora" aria-hidden="true">
+  <span class="tf-aurora-orb tf-aurora-orb--1"></span>
+  <span class="tf-aurora-orb tf-aurora-orb--2"></span>
+  <span class="tf-aurora-orb tf-aurora-orb--3"></span>
+  <span class="tf-aurora-orb tf-aurora-orb--4"></span>
+</div>
+<div class="tf-grid-bg" aria-hidden="true"></div>
+
+<div class="tf-home">
+  <!-- 1. Hero Motion Stage -->
+  <section class="tf-hero" id="tf-hero">
+    <div class="tf-hero-copy">
+      <span class="tf-live-pill">
+        <span class="tf-pulse-dot" aria-hidden="true"></span>
+        Business automation workspace
+      </span>
+
+      <h1>
+        <span class="tf-hero-gradient">Make your business run smoother.</span>
+      </h1>
+
+      <p class="tf-hero-sub">
+        Map how work gets done, score worthwhile automation opportunities, draft SOPs with governed AI, and launch reliable human-reviewed workflows in one luminous workspace.
+      </p>
+
+      <div class="tf-hero-actions">
+        <a class="tf-btn-shine" href="{% url 'signup' %}">
+          Get started free
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </a>
+        <a class="tf-btn-ghost" href="#how-it-works">
+          Explore the flow
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </a>
+      </div>
+
+      <div class="tf-trust-row">
+        <span class="tf-trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>
+          Human-reviewed approvals
+        </span>
+        <span class="tf-trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>
+          Workspace-scoped data
+        </span>
+        <span class="tf-trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>
+          Full audit history
+        </span>
+      </div>
+    </div>
+
+    <div class="tf-hero-stage">
+      <div class="tf-stage-ring" aria-hidden="true"></div>
+
+      <div class="tf-float-chip tf-float-chip--1" aria-hidden="true">
+        <span class="tf-chip-icon tf-chip-icon--violet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2 14.5 9.5 22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>
+        </span>
+        <div>
+          ROI Score: 92
+          <small>High-value candidate</small>
+        </div>
+      </div>
+
+      <div class="tf-stage-card" id="tf-stage-card">
+        <div class="tf-stage-img-wrap">
+          <img class="tf-stage-img" src="{% static 'core/img/hero-glass.jpg' %}" alt="TaskForge frosted glass workspace preview">
+        </div>
+      </div>
+
+      <div class="tf-float-chip tf-float-chip--2" aria-hidden="true">
+        <span class="tf-chip-icon tf-chip-icon--mint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>
+        </span>
+        <div>
+          Workflow Simulated
+          <small>0 external side effects</small>
+        </div>
+      </div>
+
+      <div class="tf-float-chip tf-float-chip--3" aria-hidden="true">
+        <span class="tf-chip-icon tf-chip-icon--blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </span>
+        <div>
+          Approval Ready
+          <small>2-stage policy guard</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Infinite Capability Marquee -->
+  <div class="tf-marquee-wrap tf-reveal" aria-label="TaskForge capabilities and integrations">
+    <div class="tf-marquee-track">
+      <span class="tf-marquee-pill"><i class="tf-marquee-dot"></i>Process Catalog</span>
+      <span class="tf-marquee-pill"><i class="tf-marquee-dot tf-marquee-dot--violet"></i>Deterministic ROI</span>
+      <span class="tf-marquee-pill"><i class="tf-marquee-dot tf-marquee-dot--cyan"></i>Governed AI Copilot</span>
+      <span class="tf-marquee-pill"><i class="tf-marquee-dot tf-marquee-dot--mint"></i>Approval Inbox</span>
+      <span class="tf-marquee-pill"><i class="tf-marquee-dot"></i>Gmail Connector</span>
+      <span class="tf-marquee-pill"><i class="tf-marquee-dot tf-marquee-dot--violet"></i>Google Sheets</span>
+      <span class="tf-marquee-pill"><i class="tf-marquee-dot tf-marquee-dot--cyan"></i>Google Calendar</span>
+      <span class="tf-marquee-pill"><i class="tf-marquee-dot tf-marquee-dot--mint"></i>HubSpot</span>
+      <span class="tf-marquee-pill"><i class="tf-marquee-dot"></i>Zendesk</span>
+      <span class="tf-marquee-pill"><i class="tf-marquee-dot tf-marquee-dot--violet"></i>Xero</span>
+      <span class="tf-marquee-pill"><i class="tf-marquee-dot tf-marquee-dot--cyan"></i>Jira</span>
+      <span class="tf-marquee-pill"><i class="tf-marquee-dot tf-marquee-dot--mint"></i>Signed Webhooks</span>
+      <!-- Duplicate for seamless loop -->
+      <span class="tf-marquee-pill" aria-hidden="true"><i class="tf-marquee-dot"></i>Process Catalog</span>
+      <span class="tf-marquee-pill" aria-hidden="true"><i class="tf-marquee-dot tf-marquee-dot--violet"></i>Deterministic ROI</span>
+      <span class="tf-marquee-pill" aria-hidden="true"><i class="tf-marquee-dot tf-marquee-dot--cyan"></i>Governed AI Copilot</span>
+      <span class="tf-marquee-pill" aria-hidden="true"><i class="tf-marquee-dot tf-marquee-dot--mint"></i>Approval Inbox</span>
+      <span class="tf-marquee-pill" aria-hidden="true"><i class="tf-marquee-dot"></i>Gmail Connector</span>
+      <span class="tf-marquee-pill" aria-hidden="true"><i class="tf-marquee-dot tf-marquee-dot--violet"></i>Google Sheets</span>
+      <span class="tf-marquee-pill" aria-hidden="true"><i class="tf-marquee-dot tf-marquee-dot--cyan"></i>Google Calendar</span>
+      <span class="tf-marquee-pill" aria-hidden="true"><i class="tf-marquee-dot tf-marquee-dot--mint"></i>HubSpot</span>
+      <span class="tf-marquee-pill" aria-hidden="true"><i class="tf-marquee-dot"></i>Zendesk</span>
+      <span class="tf-marquee-pill" aria-hidden="true"><i class="tf-marquee-dot tf-marquee-dot--violet"></i>Xero</span>
+      <span class="tf-marquee-pill" aria-hidden="true"><i class="tf-marquee-dot tf-marquee-dot--cyan"></i>Jira</span>
+      <span class="tf-marquee-pill" aria-hidden="true"><i class="tf-marquee-dot tf-marquee-dot--mint"></i>Signed Webhooks</span>
     </div>
   </div>
-  <div class="landing-visual">
-    <img src="{% static 'core/img/hero-glass.jpg' %}" alt="TaskForge frosted glass workspace preview" style="width:100%;height:auto;display:block">
-  </div>
-</section>
 
-<section class="landing-features">
-  <article class="feature-card feature-card--blue">
-    <span class="kpi-icon kpi-icon--blue" style="width:44px;height:44px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4M17.5 10v4M6.5 10v7.5H14"/></svg>
-    </span>
-    <h3>Process Discovery</h3>
-    <p>Document steps, owners, systems, and bottlenecks with full version history.</p>
-  </article>
+  <!-- 3. Interactive Live Workflow Pipeline Preview -->
+  <section class="tf-pipeline-section tf-reveal" id="how-it-works">
+    <div class="tf-section-head">
+      <span class="eyebrow">Live Workflow Flow</span>
+      <h2>From messy process to safe automation</h2>
+      <p>Click any stage below to see how TaskForge guides teams from discovery through governed execution.</p>
+    </div>
 
-  <article class="feature-card feature-card--violet">
-    <span class="kpi-icon kpi-icon--violet" style="width:44px;height:44px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 14.5 9.5 22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>
-    </span>
-    <h3>ROI Scoring</h3>
-    <p>Turn operating metrics into transparent automation candidates and side-by-side comparisons.</p>
-  </article>
+    <div class="tf-pipe-nodes" role="tablist" aria-label="Automation lifecycle stages">
+      <button type="button" class="tf-pipe-node is-active" role="tab" aria-selected="true">
+        <span class="tf-pipe-step-num">01</span>
+        <strong>Map Process</strong>
+        <span>Owners, systems, steps & bottlenecks</span>
+      </button>
+      <button type="button" class="tf-pipe-node" role="tab" aria-selected="false">
+        <span class="tf-pipe-step-num">02</span>
+        <strong>Score ROI</strong>
+        <span>Transparent value, effort & risk math</span>
+      </button>
+      <button type="button" class="tf-pipe-node" role="tab" aria-selected="false">
+        <span class="tf-pipe-step-num">03</span>
+        <strong>Draft with AI</strong>
+        <span>Cited SOPs queued for human review</span>
+      </button>
+      <button type="button" class="tf-pipe-node" role="tab" aria-selected="false">
+        <span class="tf-pipe-step-num">04</span>
+        <strong>Approve & Run</strong>
+        <span>Simulate, review & guard live runs</span>
+      </button>
+    </div>
 
-  <article class="feature-card feature-card--sky">
-    <span class="kpi-icon kpi-icon--sky" style="width:44px;height:44px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
-    </span>
-    <h3>Governed AI Copilot</h3>
-    <p>Draft SOPs and summaries from approved documents with citations and human review queues.</p>
-  </article>
+    <div class="tf-pipe-progress-bar" aria-hidden="true">
+      <div class="tf-pipe-progress-fill" id="tf-pipe-fill"></div>
+    </div>
 
-  <article class="feature-card feature-card--mint">
-    <span class="kpi-icon kpi-icon--mint" style="width:44px;height:44px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-    </span>
-    <h3>Safe Automations</h3>
-    <p>Visual workflow studio with simulations, multi-step approvals, webhooks, and emergency stops.</p>
-  </article>
-</section>
+    <div class="tf-pipe-panel">
+      <div class="tf-pipe-panel-content" id="tf-pipe-content">
+        <span class="tf-pipe-tag" data-pipe-tag>Stage 01 · Discovery</span>
+        <h3 data-pipe-title>Capture how work really flows across your team</h3>
+        <p data-pipe-desc>Document owners, connected systems, inputs, outputs, handoffs, and bottlenecks in a versioned process catalog with visual flow previews and interview notes.</p>
+        <div class="tf-pipe-bullets" data-pipe-bullets>
+          <span class="tf-pipe-bullet">Immutable version history</span>
+          <span class="tf-pipe-bullet">CSV / XLSX import</span>
+          <span class="tf-pipe-bullet">Bottleneck signals</span>
+        </div>
+      </div>
+
+      <div class="tf-pipe-mock" id="tf-pipe-mock">
+        <div class="tf-mock-head">
+          <b data-mock-title>Invoice Approval Process</b>
+          <span class="tf-mock-status" data-mock-status>Mapped · v3</span>
+        </div>
+        <div class="tf-mock-rows" data-mock-rows>
+          <div class="tf-mock-row"><span>Weekly volume</span><strong>140 items / wk</strong></div>
+          <div class="tf-mock-row"><span>Manual effort</span><strong>18 min / item</strong></div>
+          <div class="tf-mock-row"><span>Connected systems</span><strong>Gmail · Xero · Sheets</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Animated Bento Feature Grid -->
+  <section class="tf-reveal">
+    <div class="tf-section-head">
+      <span class="eyebrow">Platform Capabilities</span>
+      <h2>Everything you need in one calm workspace</h2>
+      <p>Built on deterministic rules, explicit human approvals, and crisp glassmorphic clarity.</p>
+    </div>
+
+    <div class="tf-bento">
+      <article class="tf-bento-card tf-bento-card--blue tf-reveal" style="--reveal-delay: 40ms">
+        <span class="kpi-icon kpi-icon--blue" style="width:46px;height:46px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4M17.5 10v4M6.5 10v7.5H14"/></svg>
+        </span>
+        <h3>Process Discovery</h3>
+        <p>Document steps, owners, systems, and bottlenecks with full version snapshots and restorations.</p>
+        <div class="tf-micro-flow" aria-hidden="true">
+          <span class="tf-micro-node"></span>
+          <span class="tf-micro-node"></span>
+          <span class="tf-micro-node"></span>
+        </div>
+      </article>
+
+      <article class="tf-bento-card tf-bento-card--violet tf-reveal" style="--reveal-delay: 110ms">
+        <span class="kpi-icon kpi-icon--violet" style="width:46px;height:46px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 14.5 9.5 22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>
+        </span>
+        <h3>ROI Scoring</h3>
+        <p>Turn operating metrics into transparent automation candidates and side-by-side comparisons.</p>
+        <div class="tf-micro-bars" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </article>
+
+      <article class="tf-bento-card tf-bento-card--sky tf-reveal" style="--reveal-delay: 180ms">
+        <span class="kpi-icon kpi-icon--sky" style="width:46px;height:46px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
+        </span>
+        <h3>Governed AI Copilot</h3>
+        <p>Draft SOPs and summaries from approved documents with citations and human review queues.</p>
+        <div class="tf-micro-lines" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+      </article>
+
+      <article class="tf-bento-card tf-bento-card--mint tf-reveal" style="--reveal-delay: 250ms">
+        <span class="kpi-icon kpi-icon--mint" style="width:46px;height:46px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </span>
+        <h3>Safe Automations</h3>
+        <p>Visual workflow studio with simulations, multi-step approvals, webhooks, and emergency stops.</p>
+        <div class="tf-micro-shield" aria-hidden="true">
+          <span class="tf-micro-pill-ok">● Guard Active</span>
+          <span>Dry-run ✓</span>
+        </div>
+      </article>
+
+      <!-- Wide Enterprise Spotlight -->
+      <article class="tf-bento-card tf-bento-wide tf-bento-card--blue tf-reveal" style="--reveal-delay: 100ms">
+        <div>
+          <span class="eyebrow">Built for Real Teams</span>
+          <h3 style="font-size:21px;margin:8px 0">Workspace isolation & role-based control</h3>
+          <p>Invite teammates with owner, admin, member, or viewer permissions. Import existing spreadsheets securely, switch between light and dark themes, and read every label in English or Sinhala.</p>
+          <div class="tf-pipe-bullets" style="margin-top:14px">
+            <span class="tf-pipe-bullet">Immutable audit log</span>
+            <span class="tf-pipe-bullet">7-day expiring invites</span>
+            <span class="tf-pipe-bullet">EN / සිංහල</span>
+          </div>
+        </div>
+        <div class="tf-bento-wide-art">
+          <img src="{% static 'core/img/business-buildings.jpg' %}" alt="Frosted glass workspace buildings" loading="lazy">
+        </div>
+      </article>
+
+      <!-- Wide Operations & Control Center Spotlight -->
+      <article class="tf-bento-card tf-bento-wide tf-bento-card--violet tf-reveal" style="--reveal-delay: 180ms">
+        <div>
+          <span class="eyebrow">Operations & Control</span>
+          <h3 style="font-size:21px;margin:8px 0">Complete visibility after launch</h3>
+          <p>Monitor workflow runs, track incidents and retries, review scheduled reports, and manage OAuth connector credentials—with Fernet-encrypted secrets and one-click emergency stops.</p>
+          <div class="tf-pipe-bullets" style="margin-top:14px">
+            <span class="tf-pipe-bullet">Run monitoring</span>
+            <span class="tf-pipe-bullet">Scheduled reports</span>
+            <span class="tf-pipe-bullet">Encrypted secrets</span>
+          </div>
+        </div>
+        <div class="tf-pipe-mock" style="margin:0">
+          <div class="tf-mock-head">
+            <b>Control Center</b>
+            <span class="tf-mock-status">Healthy</span>
+          </div>
+          <div class="tf-mock-rows">
+            <div class="tf-mock-row"><span>Worker queue</span><strong>Ready</strong></div>
+            <div class="tf-mock-row"><span>Approval rules</span><strong>Active</strong></div>
+            <div class="tf-mock-row"><span>Readiness check</span><strong>/health/ready/</strong></div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 5. Animated Metrics Strip -->
+  <section class="tf-metrics tf-reveal" aria-label="Platform highlights">
+    <div class="tf-metric-card">
+      <div class="tf-metric-num" data-count-to="4">4</div>
+      <div class="tf-metric-label">Core Lifecycle Stages</div>
+    </div>
+    <div class="tf-metric-card">
+      <div class="tf-metric-num" data-count-to="100" data-count-suffix="%">100%</div>
+      <div class="tf-metric-label">Workspace-Scoped Records</div>
+    </div>
+    <div class="tf-metric-card">
+      <div class="tf-metric-num" data-count-to="7" data-count-suffix="+">7+</div>
+      <div class="tf-metric-label">Supported Providers</div>
+    </div>
+    <div class="tf-metric-card">
+      <div class="tf-metric-num" data-count-to="2">2</div>
+      <div class="tf-metric-label">Built-in Languages</div>
+    </div>
+  </section>
+
+  <!-- 6. Three-Step Getting Started Timeline -->
+  <section class="tf-reveal">
+    <div class="tf-section-head">
+      <span class="eyebrow">Quick Onboarding</span>
+      <h2>Start running smoother in three steps</h2>
+    </div>
+
+    <div class="tf-timeline">
+      <article class="tf-step-tile tf-reveal" style="--reveal-delay: 40ms">
+        <span class="tf-step-badge tf-step-badge--1">1</span>
+        <h3>Set up your workspace</h3>
+        <p>Create your company workspace, invite teammates with scoped roles, and import a starter CSV or XLSX process list.</p>
+      </article>
+      <article class="tf-step-tile tf-reveal" style="--reveal-delay: 120ms">
+        <span class="tf-step-badge tf-step-badge--2">2</span>
+        <h3>Assess top opportunities</h3>
+        <p>Score every mapped process by estimated annual hours, readiness, effort, and risk so your team pilots the right work first.</p>
+      </article>
+      <article class="tf-step-tile tf-reveal" style="--reveal-delay: 200ms">
+        <span class="tf-step-badge tf-step-badge--3">3</span>
+        <h3>Simulate & approve</h3>
+        <p>Design workflows visually, run safe dry-run simulations, collect independent approvals, and monitor every execution in real time.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 7. Final Kinetic CTA Banner -->
+  <section class="tf-cta-banner tf-reveal">
+    <div>
+      <span class="eyebrow">Ready to launch</span>
+      <h2>Bring calm, auditable motion to your operations.</h2>
+      <p>Create your workspace in minutes, explore the guided tour, and map your first high-impact automation with zero guesswork.</p>
+      <div class="tf-hero-actions">
+        <a class="tf-btn-shine" href="{% url 'signup' %}">
+          Create free workspace
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </a>
+        <a class="tf-btn-ghost" href="{% url 'login' %}">Sign in</a>
+      </div>
+    </div>
+    <div class="tf-cta-rocket-wrap">
+      <img class="tf-cta-rocket" src="{% static 'core/img/sidebar-rocket.jpg' %}" alt="Launch TaskForge" loading="lazy">
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'core/landing.js' %}" defer></script>
 {% endblock %}
